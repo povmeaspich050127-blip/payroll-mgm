@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payroll</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:16px;color:#14213d;background:#fff}
+h1,h2{border-bottom:3px solid #1f7a5a}
+input,select,button{font:inherit;padding:6px;margin:3px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccd;padding:6px;text-align:left}
+</style>
+<h1>Payroll</h1>
+<input id="token" type="password" placeholder="Admin token"><button id="load">Sign in</button>
+<p id="msg" role="status"></p>
+<h2>Add employee</h2>
+<form id="emp"><input name="name" placeholder="Name" required><input name="position" placeholder="Position">
+<input name="basic_salary" type="number" min="0" step="0.01" placeholder="Basic salary" required><button>Add employee</button></form>
+<h2>Calculate pay</h2>
+<form id="pay"><select name="employee_id" required></select><input name="month" type="month" required>
+<input name="allowance" type="number" min="0" step="0.01" placeholder="Allowance"><input name="deduction" type="number" min="0" step="0.01" placeholder="Deduction"><button>Calculate</button></form>
+<div class="wrap"><table><thead><tr><th>Month<th>Name<th>Tax<th>Net pay<th>Status</tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const $ = id => document.getElementById(id);
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api' + path, { method, body: body && JSON.stringify(body),
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + $('token').value } });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+const run = fn => async e => {
+  e.preventDefault(); $('msg').textContent = '';
+  try { await fn(e); await refresh(); } catch (err) { $('msg').textContent = err.message; }
+};
+async function refresh() {
+  const [emps, pays] = await Promise.all([api('/employees'), api('/payrolls')]);
+  $('pay').employee_id.replaceChildren(...emps.map(x => new Option(x.name, x.id)));
+  $('rows').replaceChildren(...pays.map(p => {
+    const tr = document.createElement('tr');
+    for (const v of [p.month, p.name, p.tax, p.net, p.status]) tr.insertCell().textContent = v;
+    if (p.status === 'draft') {
+      const b = document.createElement('button');
+      b.textContent = 'Approve';
+      b.onclick = run(() => api(`/payrolls/${p.id}/approve`, 'PATCH'));
+      tr.cells[4].append(b);
+    }
+    return tr;
+  }));
+}
+$('load').onclick = run(() => {});
+for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
+  $(id).onsubmit = run(async () => {
+    const data = Object.fromEntries([...new FormData($(id))].filter(([, v]) => v !== ''));
+    await api(path, 'POST', data);
+  });
+</script>

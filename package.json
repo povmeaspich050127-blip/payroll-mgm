@@ -1,0 +1,3 @@
+{"name":"payroll-mgm","version":"1.0.0","type":"module",
+ "scripts":{"start":"node --env-file=.env server.js"},
+ "dependencies":{"express":"4.21.2","pg":"8.13.1"}}

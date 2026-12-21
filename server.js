@@ -1,0 +1,65 @@
+import express from 'express';
+import pg from 'pg';
+import { calculatePay } from './calc.js';
+
+const { DATABASE_URL, ADMIN_TOKEN, PORT = 3000 } = process.env;
+if (!ADMIN_TOKEN) throw new Error('Set ADMIN_TOKEN in .env');
+const db = new pg.Pool({ connectionString: DATABASE_URL });
+const app = express();
+app.use(express.json(), express.static('public'));
+app.use('/api', (req, res, next) =>
+  req.get('authorization') === `Bearer ${ADMIN_TOKEN}`
+    ? next() : res.status(401).json({ error: 'Wrong admin token' }));
+
+const route = fn => (req, res) => fn(req, res).catch(err => {
+  console.error(err);
+  res.status(500).json({ error: 'Server error' });
+});
+const bad = (res, error) => res.status(400).json({ error });
+const isAmount = v => Number.isFinite(Number(v)) && Number(v) >= 0;
+
+app.get('/api/employees', route(async (req, res) =>
+  res.json((await db.query('SELECT * FROM employees ORDER BY id')).rows)));
+
+app.post('/api/employees', route(async (req, res) => {
+  const { name, position = '', basic_salary } = req.body;
+  if (!name?.trim() || !isAmount(basic_salary)) return bad(res, 'Name and salary are required');
+  const r = await db.query(
+    'INSERT INTO employees (name, position, basic_salary) VALUES ($1,$2,$3) RETURNING *',
+    [name.trim(), position, basic_salary]);
+  res.status(201).json(r.rows[0]);
+}));
+
+// Creates or recalculates a draft. Approved payrolls are never changed.
+app.post('/api/payrolls', route(async (req, res) => {
+  const { employee_id, month, allowance = 0, deduction = 0 } = req.body;
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !isAmount(allowance) || !isAmount(deduction))
+    return bad(res, 'Check the month and amounts');
+  const emp = (await db.query('SELECT * FROM employees WHERE id=$1', [Number(employee_id) || 0])).rows[0];
+  if (!emp) return bad(res, 'Employee not found');
+  const { tax_percent } = (await db.query('SELECT tax_percent FROM settings')).rows[0];
+  const { tax, net } = calculatePay({
+    basic: emp.basic_salary, allowance, deduction, taxPercent: tax_percent });
+  const r = await db.query(
+    `INSERT INTO payrolls (employee_id, month, basic, allowance, deduction, tax, net)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     ON CONFLICT (employee_id, month) DO UPDATE SET basic=$3, allowance=$4,
+       deduction=$5, tax=$6, net=$7 WHERE payrolls.status='draft'
+     RETURNING *`,
+    [emp.id, month, emp.basic_salary, allowance, deduction, tax, net]);
+  if (!r.rowCount) return bad(res, 'This payroll is already approved');
+  res.json(r.rows[0]);
+}));
+
+app.get('/api/payrolls', route(async (req, res) =>
+  res.json((await db.query(
+    `SELECT p.*, e.name FROM payrolls p JOIN employees e ON e.id = p.employee_id
+     ORDER BY month DESC, e.name`)).rows)));
+
+app.patch('/api/payrolls/:id/approve', route(async (req, res) => {
+  const r = await db.query("UPDATE payrolls SET status='approved' WHERE id=$1 RETURNING *",
+    [Number(req.params.id) || 0]);
+  r.rowCount ? res.json(r.rows[0]) : res.status(404).json({ error: 'Not found' });
+}));
+
+app.listen(PORT, () => console.log(`http://localhost:${PORT}`));
