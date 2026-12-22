@@ -36,6 +36,9 @@ app.put('/api/employees/:id', route(async (req, res) => {
   const { name, position = '', basic_salary } = req.body;
   if (!name?.trim() || !isAmount(basic_salary)) return bad(res, 'Name and salary are required');
   const id = Number(req.params.id) || 0;
+  const locked = await db.query(
+    "SELECT 1 FROM payrolls WHERE employee_id=$1 AND status='approved' LIMIT 1", [id]);
+  if (locked.rowCount) return bad(res, 'Locked: this employee has an approved payroll and cannot be edited');
   const client = await db.connect();
   try {
     await client.query('BEGIN');

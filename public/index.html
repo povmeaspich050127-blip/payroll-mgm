@@ -105,7 +105,7 @@ dialog h2{margin-bottom:14px}
     </div>
     <section class="card"><div class="head"><h2>Payrolls</h2><input class="search" id="payQ" type="search" placeholder="Search by ID or name"></div>
       <div class="wrap"><table style="min-width:860px">
-        <thead><tr><th>ID<th>Month<th>Name<th class="num">Basic salary<th class="num">Allowance<th class="num">Deduction<th class="num">Tax<th class="num">Net pay<th>Status<th></tr></thead>
+        <thead><tr><th>Employee ID<th>Month<th>Name<th class="num">Basic salary<th class="num">Allowance<th class="num">Deduction<th class="num">Tax<th class="num">Net pay<th>Status<th></tr></thead>
         <tbody id="payRows"></tbody></table></div>
     </section>
     <section class="card"><div class="head"><h2>Employees</h2><input class="search" id="empQ" type="search" placeholder="Search by ID or name"></div>
@@ -185,23 +185,26 @@ const matches = (q, id, name, month = '') => {
   return name.toLowerCase().includes(q) || month.includes(q);
 };
 function renderEmps() {
+  const locked = new Set(allPays.filter(p => p.status === 'approved').map(p => p.employee_id));
   const list = allEmps.filter(e => matches($('empQ').value, e.id, e.name));
   $('empRows').replaceChildren();
   if (!list.length) emptyRow($('empRows'), 5, allEmps.length ? 'No match.' : 'No employees yet. Add one above.');
   for (const e of list) {
     const tr = $('empRows').insertRow();
     cell(tr, e.id); cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num');
-    cell(tr, '', 'num').append(btn('Edit', () => startEdit(e)), ' ',
+    const editBtn = btn(locked.has(e.id) ? 'Locked' : 'Edit', () => startEdit(e));
+    if (locked.has(e.id)) { editBtn.disabled = true; editBtn.title = 'Has an approved payroll'; }
+    cell(tr, '', 'num').append(editBtn, ' ',
       btn('Delete', () => confirm(`Delete ${e.name}?`) && act2(() => api('/employees/' + e.id, 'DELETE'))));
   }
 }
 function renderPays() {
-  const list = allPays.filter(p => matches($('payQ').value, p.id, p.name, p.month));
+  const list = allPays.filter(p => matches($('payQ').value, p.employee_id, p.name, p.month));
   $('payRows').replaceChildren();
   if (!list.length) emptyRow($('payRows'), 10, allPays.length ? 'No match.' : 'No payrolls yet. Calculate one above.');
   for (const p of list) {
     const tr = $('payRows').insertRow();
-    cell(tr, p.id); cell(tr, p.month); cell(tr, p.name);
+    cell(tr, p.employee_id); cell(tr, p.month); cell(tr, p.name);
     cell(tr, money(p.basic), 'num'); cell(tr, money(p.allowance), 'num'); cell(tr, money(p.deduction), 'num');
     cell(tr, money(p.tax), 'num'); cell(tr, money(p.net), 'num');
     const badge = document.createElement('span');
@@ -272,7 +275,7 @@ for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
       const data = Object.fromEntries([...new FormData($(id))].filter(([, v]) => v !== ''));
       const r = await api(path, 'POST', data);
       $('msg').className = 'ok';
-      $('msg').textContent = id === 'emp' ? `Employee added: ID ${r.id}, ${r.name}` : `Payroll saved: ID ${r.id}`;
+      $('msg').textContent = id === 'emp' ? `Employee added: ID ${r.id}, ${r.name}` : `Payroll saved for employee ID ${r.employee_id}`;
       if (id === 'emp') $(id).reset(); else resetPay();
     });
   };
