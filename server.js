@@ -30,13 +30,40 @@ app.post('/api/employees', route(async (req, res) => {
   res.status(201).json(r.rows[0]);
 }));
 
+// Saves the employee, then recalculates that employee's DRAFT payrolls.
+// Approved payrolls are never touched.
 app.put('/api/employees/:id', route(async (req, res) => {
   const { name, position = '', basic_salary } = req.body;
   if (!name?.trim() || !isAmount(basic_salary)) return bad(res, 'Name and salary are required');
-  const r = await db.query(
-    'UPDATE employees SET name=$1, position=$2, basic_salary=$3 WHERE id=$4 RETURNING *',
-    [name.trim(), position, basic_salary, Number(req.params.id) || 0]);
-  r.rowCount ? res.json(r.rows[0]) : res.status(404).json({ error: 'Employee not found' });
+  const id = Number(req.params.id) || 0;
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const r = await client.query(
+      'UPDATE employees SET name=$1, position=$2, basic_salary=$3 WHERE id=$4 RETURNING *',
+      [name.trim(), position, basic_salary, id]);
+    if (!r.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Employee not found' });
+    }
+    const { tax_percent } = (await client.query('SELECT tax_percent FROM settings')).rows[0];
+    const drafts = (await client.query(
+      "SELECT id, allowance, deduction FROM payrolls WHERE employee_id=$1 AND status='draft'", [id])).rows;
+    for (const d of drafts) {
+      const { tax, net } = calculatePay({
+        basic: r.rows[0].basic_salary, allowance: d.allowance,
+        deduction: d.deduction, taxPercent: tax_percent });
+      await client.query('UPDATE payrolls SET basic=$1, tax=$2, net=$3 WHERE id=$4',
+        [r.rows[0].basic_salary, tax, net, d.id]);
+    }
+    await client.query('COMMIT');
+    res.json({ ...r.rows[0], drafts_updated: drafts.length });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }));
 
 // Employees with payroll records cannot be deleted, to keep pay history.
