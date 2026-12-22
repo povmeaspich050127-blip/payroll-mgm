@@ -1,54 +1,210 @@
 <!doctype html>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Payroll</title>
 <style>
-body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:16px;color:#14213d;background:#fff}
-h1,h2{border-bottom:3px solid #1f7a5a}
-input,select,button{font:inherit;padding:6px;margin:3px}
-.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccd;padding:6px;text-align:left}
+:root{--bg:#f4f6f8;--card:#fff;--text:#16202e;--muted:#6b7686;--line:#e3e8ee;--brand:#1f7a5a;--brand-d:#17604741;--danger:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0}
+button{font:inherit;cursor:pointer;border-rc:\Users\VEASNA\Downloads\index.htmladius:8px;padding:9px 16px;border:1px solid var(--line);background:#fff;color:var(--text)}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+button.primary:hover{background:#17604a}
+button.small{padding:4px 12px;font-size:13px}
+input,select{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.error{color:var(--danger);min-height:1.4em;margin:8px 0 0;font-size:14px}
+
+/* Login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:0 8px 30px #0001}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700;margin-bottom:16px}
+.login-card p{color:var(--muted);margin:4px 0 22px}
+.login-card button{width:100%;margin-top:14px}
+
+/* App */
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1000px;margin:auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.brand .logo{width:34px;height:34px;font-size:17px;margin:0;border-radius:9px}
+main{max-width:1000px;margin:auto;padding:24px 20px 48px;display:grid;gap:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat span{color:var(--muted);font-size:13px}
+.stat b{display:block;font-size:26px;margin-top:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card h2{font-size:16px;margin-bottom:14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields .full{grid-column:1/-1}
+.card form button{margin-top:14px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+td.num,th.num{text-align:right}
+tr:last-child td{border-bottom:0}
+.empty{color:var(--muted);padding:14px 8px}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.badge.draft{background:#fff3d6;color:#8a5a00}
+.badge.approved{background:#d9f2e6;color:#17604a}
+@media(max-width:720px){.two,.stats{grid-template-columns:1fr}}
 </style>
-<h1>Payroll</h1>
-<input id="token" type="password" placeholder="Admin token"><button id="load">Sign in</button>
-<p id="msg" role="status"></p>
-<h2>Add employee</h2>
-<form id="emp"><input name="name" placeholder="Name" required><input name="position" placeholder="Position">
-<input name="basic_salary" type="number" min="0" step="0.01" placeholder="Basic salary" required><button>Add employee</button></form>
-<h2>Calculate pay</h2>
-<form id="pay"><select name="employee_id" required></select><input name="month" type="month" required>
-<input name="allowance" type="number" min="0" step="0.01" placeholder="Allowance"><input name="deduction" type="number" min="0" step="0.01" placeholder="Deduction"><button>Calculate</button></form>
-<div class="wrap"><table><thead><tr><th>Month<th>Name<th>Tax<th>Net pay<th>Status</tr></thead><tbody id="rows"></tbody></table></div>
+
+<section id="login">
+  <form class="login-card" id="loginForm">
+    <div class="logo">₱</div>
+    <h1>Payroll</h1>
+    <p>Sign in to manage employees and pay.</p>
+    <label for="token">Admin password</label>
+    <input id="token" type="password" autocomplete="current-password" required autofocus>
+    <button class="primary">Sign in</button>
+    <div class="error" id="loginError" role="alert"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header><div class="bar">
+    <div class="brand"><div class="logo">₱</div>Payroll</div>
+    <button id="logout">Sign out</button>
+  </div></header>
+  <main>
+    <div class="stats">
+      <div class="stat"><span>Employees</span><b id="sEmp">0</b></div>
+      <div class="stat"><span>Draft payrolls</span><b id="sDraft">0</b></div>
+      <div class="stat"><span>Approved payrolls</span><b id="sApp">0</b></div>
+    </div>
+    <div class="error" id="msg" role="alert"></div>
+    <div class="two">
+      <section class="card"><h2>Add employee</h2>
+        <form id="emp"><div class="fields">
+          <div class="full"><label>Name</label><input name="name" required></div>
+          <div><label>Position</label><input name="position"></div>
+          <div><label>Basic salary</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
+        </div><button class="primary">Add employee</button></form>
+      </section>
+      <section class="card"><h2>Calculate pay</h2>
+        <form id="pay"><div class="fields">
+          <div class="full"><label>Employee</label><select name="employee_id" required></select></div>
+          <div class="full"><label>Month</label><input name="month" type="month" required></div>
+          <div><label>Allowance</label><input name="allowance" type="number" min="0" step="0.01" placeholder="0"></div>
+          <div><label>Deduction</label><input name="deduction" type="number" min="0" step="0.01" placeholder="0"></div>
+        </div><button class="primary">Calculate</button></form>
+      </section>
+    </div>
+    <section class="card"><h2>Payrolls</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>Month<th>Name<th class="num">Tax<th class="num">Net pay<th>Status<th></tr></thead>
+        <tbody id="payRows"></tbody></table></div>
+    </section>
+    <section class="card"><h2>Employees</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>Name<th>Position<th class="num">Basic salary</tr></thead>
+        <tbody id="empRows"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
+const money = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let token = sessionStorage.getItem('token') || '';
+
+function view(loggedIn) {
+  $('login').hidden = loggedIn;
+  $('app').hidden = !loggedIn;
+}
+function logout(message = '') {
+  token = '';
+  sessionStorage.removeItem('token');
+  $('token').value = '';
+  $('loginError').textContent = message;
+  view(false);
+}
 async function api(path, method = 'GET', body) {
-  const r = await fetch('/api' + path, { method, body: body && JSON.stringify(body),
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + $('token').value } });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error);
+  let r, data = {};
+  try {
+    r = await fetch('/api' + path, { method, body: body && JSON.stringify(body),
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token } });
+    data = await r.json();
+  } catch { if (!r) throw new Error('Cannot reach the server'); }
+  if (r.status === 401) { logout('Wrong password or session ended'); throw new Error('Signed out'); }
+  if (!r.ok) throw new Error(data.error || 'Something went wrong');
   return data;
 }
-const run = fn => async e => {
-  e.preventDefault(); $('msg').textContent = '';
-  try { await fn(e); await refresh(); } catch (err) { $('msg').textContent = err.message; }
-};
+function cell(tr, text, cls) {
+  const td = tr.insertCell(); td.textContent = text;
+  if (cls) td.className = cls;
+  return td;
+}
+function emptyRow(tbody, cols, text) {
+  const td = tbody.insertRow().insertCell();
+  td.colSpan = cols; td.className = 'empty'; td.textContent = text;
+}
 async function refresh() {
   const [emps, pays] = await Promise.all([api('/employees'), api('/payrolls')]);
-  $('pay').employee_id.replaceChildren(...emps.map(x => new Option(x.name, x.id)));
-  $('rows').replaceChildren(...pays.map(p => {
-    const tr = document.createElement('tr');
-    for (const v of [p.month, p.name, p.tax, p.net, p.status]) tr.insertCell().textContent = v;
+  $('sEmp').textContent = emps.length;
+  $('sDraft').textContent = pays.filter(p => p.status === 'draft').length;
+  $('sApp').textContent = pays.filter(p => p.status === 'approved').length;
+  $('pay').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
+
+  $('empRows').replaceChildren();
+  if (!emps.length) emptyRow($('empRows'), 3, 'No employees yet. Add one above.');
+  for (const e of emps) {
+    const tr = $('empRows').insertRow();
+    cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num');
+  }
+  $('payRows').replaceChildren();
+  if (!pays.length) emptyRow($('payRows'), 6, 'No payrolls yet. Calculate one above.');
+  for (const p of pays) {
+    const tr = $('payRows').insertRow();
+    cell(tr, p.month); cell(tr, p.name);
+    cell(tr, money(p.tax), 'num'); cell(tr, money(p.net), 'num');
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + p.status; badge.textContent = p.status;
+    cell(tr, '').append(badge);
+    const act = cell(tr, '', 'num');
     if (p.status === 'draft') {
       const b = document.createElement('button');
-      b.textContent = 'Approve';
-      b.onclick = run(() => api(`/payrolls/${p.id}/approve`, 'PATCH'));
-      tr.cells[4].append(b);
+      b.className = 'small'; b.textContent = 'Approve';
+      b.onclick = () => act2(() => api(`/payrolls/${p.id}/approve`, 'PATCH'));
+      act.append(b);
     }
-    return tr;
-  }));
+  }
 }
-$('load').onclick = run(() => {});
+async function act2(fn) {
+  $('msg').textContent = '';
+  try { await fn(); await refresh(); } catch (e) { $('msg').textContent = e.message; }
+}
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('loginError').textContent = '';
+  token = $('token').value;
+  try {
+    await refresh();
+    sessionStorage.setItem('token', token);
+    view(true);
+  } catch (err) {
+    if (err.message !== 'Signed out') $('loginError').textContent = err.message;
+    else $('loginError').textContent = 'Wrong password';
+  }
+};
+$('logout').onclick = () => logout();
+
 for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
-  $(id).onsubmit = run(async () => {
-    const data = Object.fromEntries([...new FormData($(id))].filter(([, v]) => v !== ''));
-    await api(path, 'POST', data);
-  });
+  $(id).onsubmit = e => {
+    e.preventDefault();
+    act2(async () => {
+      const data = Object.fromEntries([...new FormData($(id))].filter(([, v]) => v !== ''));
+      await api(path, 'POST', data);
+      if (id === 'emp') $(id).reset();
+    });
+  };
+
+$('pay').month.value = new Date().toISOString().slice(0, 7);
+if (token) refresh().then(() => view(true)).catch(() => {});
 </script>
+</html>
