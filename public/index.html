@@ -58,6 +58,11 @@ dialog{border:0;border-radius:16px;padding:24px;width:min(92vw,420px);box-shadow
 dialog::backdrop{background:#0008}
 dialog h2{margin-bottom:14px}
 .actions{display:flex;gap:10px;margin-top:16px}
+.lock{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lock input{width:150px}
+details summary{cursor:pointer;font-weight:600;font-size:16px}
+textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px}
+.slip td{border-bottom:1px solid var(--line);padding:6px 4px}.slip .tot td{font-weight:700}
+@media print{body>*:not(#slipDlg){display:none!important}#slipDlg{box-shadow:none;position:static;width:100%}.noprint{display:none}}
 @media(max-width:720px){.two,.stats{grid-template-columns:1fr}}
 </style>
 
@@ -92,6 +97,7 @@ dialog h2{margin-bottom:14px}
           <div><label>Name</label><input name="name" required></div>
           <div><label>Position</label><input name="position"></div>
           <div><label>Basic salary</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
+          <div><label>Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
         </div><button class="primary">Add employee</button></form>
       </section>
       <section class="card"><h2>Calculate pay</h2>
@@ -103,14 +109,35 @@ dialog h2{margin-bottom:14px}
         </div><button class="primary">Calculate</button></form>
       </section>
     </div>
-    <section class="card"><div class="head"><h2>Payrolls</h2><input class="search" id="payQ" type="search" placeholder="Search by ID or name"></div>
+    <section class="card"><h2>Attendance and leave</h2>
+      <form id="att"><div class="fields">
+        <div class="full"><label>Employee</label><select name="employee_id" required></select></div>
+        <div class="full"><label>Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
+        <div><label>Overtime hours</label><input name="overtime_hours" type="number" min="0" step="0.5" placeholder="0"></div>
+        <div><label>Unpaid absence (days)</label><input name="unpaid_days" type="number" min="0" step="0.5" placeholder="0"></div>
+        <div><label>Paid leave (days, record only)</label><input name="paid_leave_days" type="number" min="0" step="0.5" placeholder="0"></div>
+      </div><button class="primary">Save attendance</button></form>
+    </section>
+    <section class="card"><details><summary>Tax and NSSF rates</summary>
+      <form id="set" style="margin-top:14px"><div class="fields">
+        <div><label>Exchange rate (KHR per USD)</label><input name="fx_rate" type="number" step="any" required></div>
+        <div><label>Working days per month</label><input name="working_days" type="number" step="1" required></div>
+        <div><label>Overtime multiplier</label><input name="ot_multiplier" type="number" step="any" required></div>
+        <div><label>NSSF pension, employee % </label><input name="nssf_percent" type="number" step="any" required></div>
+        <div><label>NSSF min wage (KHR)</label><input name="nssf_min" type="number" step="any" required></div>
+        <div><label>NSSF max wage (KHR)</label><input name="nssf_max" type="number" step="any" required></div>
+        <div><label>Dependent deduction (KHR)</label><input name="dependent_deduction" type="number" step="any" required></div>
+        <div class="full"><label>Salary tax brackets (KHR): one line "from,rate%"</label><textarea name="brackets" rows="6" required></textarea></div>
+      </div><button class="primary">Save rates</button></form>
+    </section>
+    <section class="card"><div class="head"><h2>Payrolls</h2><div class="lock"><input id="lockMonth" type="month" aria-label="Month to lock"><button id="lockBtn">Approve all and lock month</button></div><input class="search" id="payQ" type="search" placeholder="Search by ID or name"></div>
       <div class="wrap"><table style="min-width:860px">
         <thead><tr><th>Employee ID<th>Month<th>Name<th class="num">Basic salary<th class="num">Allowance<th class="num">Deduction<th class="num">Tax<th class="num">Net pay<th>Status<th></tr></thead>
         <tbody id="payRows"></tbody></table></div>
     </section>
     <section class="card"><div class="head"><h2>Employees</h2><input class="search" id="empQ" type="search" placeholder="Search by ID or name"></div>
       <div class="wrap"><table>
-        <thead><tr><th>ID<th>Name<th>Position<th class="num">Basic salary<th></tr></thead>
+        <thead><tr><th>ID<th>Name<th>Position<th class="num">Basic salary<th class="num">Dependents<th></tr></thead>
         <tbody id="empRows"></tbody></table></div>
     </section>
   </main>
@@ -124,10 +151,18 @@ dialog h2{margin-bottom:14px}
       <div><label>Name</label><input name="name" required></div>
       <div class="full"><label>Position</label><input name="position"></div>
       <div><label>Basic salary</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
+          <div><label>Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
     </div>
     <div class="error" id="editError" role="alert"></div>
     <div class="actions"><button class="primary">Save changes</button><button type="button" id="editCancel">Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="slipDlg">
+  <h2 id="slipTitle">Payslip</h2>
+  <p id="slipWho" style="color:var(--muted);margin:0 0 10px"></p>
+  <table class="slip" style="min-width:0"><tbody id="slipRows"></tbody></table>
+  <div class="actions noprint"><button class="primary" id="slipPrint">Print</button><button id="slipClose">Close</button></div>
 </dialog>
 
 <script>
@@ -172,6 +207,8 @@ async function refresh() {
   $('sDraft').textContent = pays.filter(p => p.status === 'draft').length;
   $('sApp').textContent = pays.filter(p => p.status === 'approved').length;
   $('pay').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
+  $('att').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
+  loadSettings().catch(() => {});
 
   allEmps = emps; allPays = pays;
   renderEmps(); renderPays();
@@ -188,10 +225,10 @@ function renderEmps() {
   const locked = new Set(allPays.filter(p => p.status === 'approved').map(p => p.employee_id));
   const list = allEmps.filter(e => matches($('empQ').value, e.id, e.name));
   $('empRows').replaceChildren();
-  if (!list.length) emptyRow($('empRows'), 5, allEmps.length ? 'No match.' : 'No employees yet. Add one above.');
+  if (!list.length) emptyRow($('empRows'), 6, allEmps.length ? 'No match.' : 'No employees yet. Add one above.');
   for (const e of list) {
     const tr = $('empRows').insertRow();
-    cell(tr, e.id); cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num');
+    cell(tr, e.id); cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num'); cell(tr, e.dependents, 'num');
     const editBtn = btn(locked.has(e.id) ? 'Locked' : 'Edit', () => startEdit(e));
     if (locked.has(e.id)) { editBtn.disabled = true; editBtn.title = 'Has an approved payroll'; }
     cell(tr, '', 'num').append(editBtn, ' ',
@@ -211,6 +248,7 @@ function renderPays() {
     badge.className = 'badge ' + p.status; badge.textContent = p.status;
     cell(tr, '').append(badge);
     const act = cell(tr, '', 'num');
+    act.append(btn('Payslip', () => showSlip(p)), ' ');
     if (p.status === 'draft')
       act.append(btn('Approve', () => act2(() => api(`/payrolls/${p.id}/approve`, 'PATCH'))), ' ',
         btn('Delete', () => confirm('Delete this draft payroll?') && act2(() => api('/payrolls/' + p.id, 'DELETE'))));
@@ -231,6 +269,7 @@ function startEdit(emp) {
   f.name.value = emp.name;
   f.position.value = emp.position;
   f.basic_salary.value = emp.basic_salary;
+  f.dependents.value = emp.dependents;
   $('editError').textContent = '';
   $('editDlg').showModal();
 }
@@ -280,6 +319,62 @@ for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
     });
   };
 
+const note = t => { $('msg').className = 'ok'; $('msg').textContent = t; };
+const SET = ['fx_rate', 'working_days', 'ot_multiplier', 'nssf_percent', 'nssf_min', 'nssf_max', 'dependent_deduction', 'brackets'];
+async function loadSettings() {
+  const s = await api('/settings');
+  for (const k of SET) $('set')[k].value = s[k];
+}
+$('set').onsubmit = e => {
+  e.preventDefault();
+  act2(async () => {
+    const r = await api('/settings', 'PUT', Object.fromEntries(SET.map(k => [k, $('set')[k].value])));
+    note(`Rates saved. ${r.drafts_updated} draft payroll(s) recalculated.`);
+  });
+};
+$('att').onsubmit = e => {
+  e.preventDefault();
+  act2(async () => {
+    const data = Object.fromEntries([...new FormData($('att'))].filter(([, v]) => v !== ''));
+    const r = await api('/attendance', 'PUT', data);
+    note(`Attendance saved. ${r.drafts_updated} draft payroll(s) recalculated.`);
+    $('att').reset(); $('att').month.value = new Date().toISOString().slice(0, 7);
+  });
+};
+$('lockBtn').onclick = () => {
+  const m = $('lockMonth').value;
+  if (!m) { $('msg').className = 'error'; $('msg').textContent = 'Choose a month to lock'; return; }
+  if (!confirm(`Approve every draft for ${m} and lock the month? This cannot be undone.`)) return;
+  act2(async () => {
+    const r = await api(`/months/${m}/lock`, 'POST');
+    note(`${m} locked. ${r.approved} payroll(s) approved.`);
+  });
+};
+function showSlip(p) {
+  const n = v => Number(v);
+  const earn = [['Basic salary', n(p.basic)], ['Allowance', n(p.allowance)], ['Overtime pay', n(p.overtime_pay)]];
+  const ded = [['Unpaid absence', n(p.absence_deduction)], ['NSSF pension (employee)', n(p.nssf)],
+               ['Tax on salary', n(p.tax)], ['Other deduction', n(p.deduction)]];
+  const sum = a => a.reduce((t, [, v]) => t + v, 0);
+  $('slipTitle').textContent = `Payslip ${p.month}`;
+  $('slipWho').textContent = `${p.name} (ID ${p.employee_id}), ${p.status}`;
+  const body = $('slipRows'); body.replaceChildren();
+  const row = (label, val, cls) => {
+    const tr = body.insertRow(); if (cls) tr.className = cls;
+    cell(tr, label); cell(tr, val === null ? '' : money(val), 'num');
+  };
+  row('Earnings', null, 'tot');
+  earn.forEach(([l, v]) => row(l, v));
+  row('Total earnings', sum(earn), 'tot');
+  row('Deductions', null, 'tot');
+  ded.forEach(([l, v]) => row(l, v));
+  row('Total deductions', sum(ded), 'tot');
+  row('Net pay', sum(earn) - sum(ded), 'tot');
+  $('slipDlg').showModal();
+}
+$('slipClose').onclick = () => $('slipDlg').close();
+$('slipPrint').onclick = () => window.print();
+$('att').month.value = new Date().toISOString().slice(0, 7);
 resetPay();
 if (token) refresh().then(() => view(true)).catch(() => {});
 </script>
