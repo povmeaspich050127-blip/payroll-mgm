@@ -30,6 +30,30 @@ app.post('/api/employees', route(async (req, res) => {
   res.status(201).json(r.rows[0]);
 }));
 
+app.put('/api/employees/:id', route(async (req, res) => {
+  const { name, position = '', basic_salary } = req.body;
+  if (!name?.trim() || !isAmount(basic_salary)) return bad(res, 'Name and salary are required');
+  const r = await db.query(
+    'UPDATE employees SET name=$1, position=$2, basic_salary=$3 WHERE id=$4 RETURNING *',
+    [name.trim(), position, basic_salary, Number(req.params.id) || 0]);
+  r.rowCount ? res.json(r.rows[0]) : res.status(404).json({ error: 'Employee not found' });
+}));
+
+// Employees with payroll records cannot be deleted, to keep pay history.
+app.delete('/api/employees/:id', route(async (req, res) => {
+  const id = Number(req.params.id) || 0;
+  const used = await db.query('SELECT 1 FROM payrolls WHERE employee_id=$1 LIMIT 1', [id]);
+  if (used.rowCount) return bad(res, 'This employee has payroll records and cannot be deleted');
+  const r = await db.query('DELETE FROM employees WHERE id=$1', [id]);
+  r.rowCount ? res.json({ ok: true }) : res.status(404).json({ error: 'Employee not found' });
+}));
+
+app.delete('/api/payrolls/:id', route(async (req, res) => {
+  const r = await db.query("DELETE FROM payrolls WHERE id=$1 AND status='draft'",
+    [Number(req.params.id) || 0]);
+  r.rowCount ? res.json({ ok: true }) : bad(res, 'Only draft payrolls can be deleted');
+}));
+
 // Creates or recalculates a draft. Approved payrolls are never changed.
 app.post('/api/payrolls', route(async (req, res) => {
   const { employee_id, month, allowance = 0, deduction = 0 } = req.body;

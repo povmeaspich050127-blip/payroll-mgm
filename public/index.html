@@ -9,7 +9,7 @@
 body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
 [hidden]{display:none!important}
 h1,h2,h3{margin:0}
-button{font:inherit;cursor:pointer;border-rc:\Users\VEASNA\Downloads\index.htmladius:8px;padding:9px 16px;border:1px solid var(--line);background:#fff;color:var(--text)}
+button{font:inherit;cursor:pointer;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:#fff;color:var(--text)}
 button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
 button.primary:hover{background:#17604a}
 button.small{padding:4px 12px;font-size:13px}
@@ -35,6 +35,10 @@ main{max-width:1000px;margin:auto;padding:24px 20px 48px;display:grid;gap:20px}
 .stat,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .stat span{color:var(--muted);font-size:13px}
 .stat b{display:block;font-size:26px;margin-top:2px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.head h2{margin:0}
+.search{width:220px;max-width:100%}
+.ok{color:var(--brand);min-height:1.4em;font-size:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .card h2{font-size:16px;margin-bottom:14px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -50,6 +54,10 @@ tr:last-child td{border-bottom:0}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
 .badge.draft{background:#fff3d6;color:#8a5a00}
 .badge.approved{background:#d9f2e6;color:#17604a}
+dialog{border:0;border-radius:16px;padding:24px;width:min(92vw,420px);box-shadow:0 20px 60px #0004;color:var(--text)}
+dialog::backdrop{background:#0008}
+dialog h2{margin-bottom:14px}
+.actions{display:flex;gap:10px;margin-top:16px}
 @media(max-width:720px){.two,.stats{grid-template-columns:1fr}}
 </style>
 
@@ -80,7 +88,8 @@ tr:last-child td{border-bottom:0}
     <div class="two">
       <section class="card"><h2>Add employee</h2>
         <form id="emp"><div class="fields">
-          <div class="full"><label>Name</label><input name="name" required></div>
+          <div><label>ID</label><input value="Auto" disabled></div>
+          <div><label>Name</label><input name="name" required></div>
           <div><label>Position</label><input name="position"></div>
           <div><label>Basic salary</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
         </div><button class="primary">Add employee</button></form>
@@ -88,24 +97,38 @@ tr:last-child td{border-bottom:0}
       <section class="card"><h2>Calculate pay</h2>
         <form id="pay"><div class="fields">
           <div class="full"><label>Employee</label><select name="employee_id" required></select></div>
-          <div class="full"><label>Month</label><input name="month" type="month" required></div>
+          <div class="full"><label>Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
           <div><label>Allowance</label><input name="allowance" type="number" min="0" step="0.01" placeholder="0"></div>
           <div><label>Deduction</label><input name="deduction" type="number" min="0" step="0.01" placeholder="0"></div>
         </div><button class="primary">Calculate</button></form>
       </section>
     </div>
-    <section class="card"><h2>Payrolls</h2>
+    <section class="card"><div class="head"><h2>Payrolls</h2><input class="search" id="payQ" type="search" placeholder="Search by ID or name"></div>
       <div class="wrap"><table>
-        <thead><tr><th>Month<th>Name<th class="num">Tax<th class="num">Net pay<th>Status<th></tr></thead>
+        <thead><tr><th>ID<th>Month<th>Name<th class="num">Tax<th class="num">Net pay<th>Status<th></tr></thead>
         <tbody id="payRows"></tbody></table></div>
     </section>
-    <section class="card"><h2>Employees</h2>
+    <section class="card"><div class="head"><h2>Employees</h2><input class="search" id="empQ" type="search" placeholder="Search by ID or name"></div>
       <div class="wrap"><table>
-        <thead><tr><th>Name<th>Position<th class="num">Basic salary</tr></thead>
+        <thead><tr><th>ID<th>Name<th>Position<th class="num">Basic salary<th></tr></thead>
         <tbody id="empRows"></tbody></table></div>
     </section>
   </main>
 </div>
+
+<dialog id="editDlg">
+  <h2>Edit employee</h2>
+  <form id="editForm">
+    <div class="fields">
+      <div><label>ID</label><input id="editId" disabled></div>
+      <div><label>Name</label><input name="name" required></div>
+      <div class="full"><label>Position</label><input name="position"></div>
+      <div><label>Basic salary</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
+    </div>
+    <div class="error" id="editError" role="alert"></div>
+    <div class="actions"><button class="primary">Save changes</button><button type="button" id="editCancel">Cancel</button></div>
+  </form>
+</dialog>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -150,32 +173,76 @@ async function refresh() {
   $('sApp').textContent = pays.filter(p => p.status === 'approved').length;
   $('pay').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
 
+  allEmps = emps; allPays = pays;
+  renderEmps(); renderPays();
+}
+let allEmps = [], allPays = [];
+// A short number (1-3 digits) searches by ID only; anything else searches names (and months).
+const matches = (q, id, name, month = '') => {
+  q = q.trim().toLowerCase();
+  if (!q) return true;
+  if (/^\d{1,3}$/.test(q)) return String(id) === q;
+  return name.toLowerCase().includes(q) || month.includes(q);
+};
+function renderEmps() {
+  const list = allEmps.filter(e => matches($('empQ').value, e.id, e.name));
   $('empRows').replaceChildren();
-  if (!emps.length) emptyRow($('empRows'), 3, 'No employees yet. Add one above.');
-  for (const e of emps) {
+  if (!list.length) emptyRow($('empRows'), 5, allEmps.length ? 'No match.' : 'No employees yet. Add one above.');
+  for (const e of list) {
     const tr = $('empRows').insertRow();
-    cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num');
+    cell(tr, e.id); cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num');
+    cell(tr, '', 'num').append(btn('Edit', () => startEdit(e)), ' ',
+      btn('Delete', () => confirm(`Delete ${e.name}?`) && act2(() => api('/employees/' + e.id, 'DELETE'))));
   }
+}
+function renderPays() {
+  const list = allPays.filter(p => matches($('payQ').value, p.id, p.name, p.month));
   $('payRows').replaceChildren();
-  if (!pays.length) emptyRow($('payRows'), 6, 'No payrolls yet. Calculate one above.');
-  for (const p of pays) {
+  if (!list.length) emptyRow($('payRows'), 7, allPays.length ? 'No match.' : 'No payrolls yet. Calculate one above.');
+  for (const p of list) {
     const tr = $('payRows').insertRow();
-    cell(tr, p.month); cell(tr, p.name);
+    cell(tr, p.id); cell(tr, p.month); cell(tr, p.name);
     cell(tr, money(p.tax), 'num'); cell(tr, money(p.net), 'num');
     const badge = document.createElement('span');
     badge.className = 'badge ' + p.status; badge.textContent = p.status;
     cell(tr, '').append(badge);
     const act = cell(tr, '', 'num');
-    if (p.status === 'draft') {
-      const b = document.createElement('button');
-      b.className = 'small'; b.textContent = 'Approve';
-      b.onclick = () => act2(() => api(`/payrolls/${p.id}/approve`, 'PATCH'));
-      act.append(b);
-    }
+    if (p.status === 'draft')
+      act.append(btn('Approve', () => act2(() => api(`/payrolls/${p.id}/approve`, 'PATCH'))), ' ',
+        btn('Delete', () => confirm('Delete this draft payroll?') && act2(() => api('/payrolls/' + p.id, 'DELETE'))));
   }
 }
+$('empQ').oninput = renderEmps;
+$('payQ').oninput = renderPays;
+function btn(text, onclick) {
+  const b = document.createElement('button');
+  b.className = 'small'; b.textContent = text; b.onclick = onclick;
+  return b;
+}
+let editingId = null;
+function startEdit(emp) {
+  editingId = emp.id;
+  $('editId').value = emp.id;
+  const f = $('editForm');
+  f.name.value = emp.name;
+  f.position.value = emp.position;
+  f.basic_salary.value = emp.basic_salary;
+  $('editError').textContent = '';
+  $('editDlg').showModal();
+}
+$('editCancel').onclick = () => $('editDlg').close();
+$('editForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const data = Object.fromEntries([...new FormData($('editForm'))].filter(([, v]) => v !== ''));
+    await api('/employees/' + editingId, 'PUT', data);
+    $('editForm').reset();
+    $('editDlg').close();
+    await refresh();
+  } catch (err) { $('editError').textContent = err.message; }
+};
 async function act2(fn) {
-  $('msg').textContent = '';
+  $('msg').className = 'error'; $('msg').textContent = '';
   try { await fn(); await refresh(); } catch (e) { $('msg').textContent = e.message; }
 }
 
@@ -194,17 +261,20 @@ $('loginForm').onsubmit = async e => {
 };
 $('logout').onclick = () => logout();
 
+function resetPay() { $('pay').reset(); $('pay').month.value = new Date().toISOString().slice(0, 7); }
 for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
   $(id).onsubmit = e => {
     e.preventDefault();
     act2(async () => {
       const data = Object.fromEntries([...new FormData($(id))].filter(([, v]) => v !== ''));
-      await api(path, 'POST', data);
-      if (id === 'emp') $(id).reset();
+      const r = await api(path, 'POST', data);
+      $('msg').className = 'ok';
+      $('msg').textContent = id === 'emp' ? `Employee added: ID ${r.id}, ${r.name}` : `Payroll saved: ID ${r.id}`;
+      if (id === 'emp') $(id).reset(); else resetPay();
     });
   };
 
-$('pay').month.value = new Date().toISOString().slice(0, 7);
+resetPay();
 if (token) refresh().then(() => view(true)).catch(() => {});
 </script>
 </html>
