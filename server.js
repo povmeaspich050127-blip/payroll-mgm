@@ -92,8 +92,9 @@ app.get('/api/settings', route(async (req, res) =>
 app.put('/api/settings', route(async (req, res) => {
   const b = req.body;
   const nums = ['fx_rate', 'working_days', 'ot_multiplier', 'nssf_percent', 'nssf_min', 'nssf_max', 'dependent_deduction'];
-  if (!nums.every(k => isAmount(b[k]) && Number(b[k]) > 0 || k === 'nssf_percent' && isAmount(b[k])))
-    return bad(res, 'All rates must be numbers (not negative)');
+  const mustBePositive = new Set(["fx_rate", "working_days", "ot_multiplier"]);
+  if (!nums.every(k => isAmount(b[k]) && (!mustBePositive.has(k) || Number(b[k]) > 0)))
+    return bad(res, "All rates must be valid non-negative numbers (fx_rate, working_days, and ot_multiplier must be > 0)");
   try { parseBrackets(b.brackets); } catch (e) { return bad(res, e.message); }
   await db.query(
     `UPDATE settings SET fx_rate=$1, working_days=$2, ot_multiplier=$3, nssf_percent=$4,

@@ -1,185 +1,363 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Payroll</title>
+<title>PayFlow — Payroll Management</title>
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--text:#16202e;--muted:#6b7686;--line:#e3e8ee;--brand:#1f7a5a;--brand-d:#17604741;--danger:#b3261e}
+:root{
+  --bg:#0b1120;
+  --card:#131c31;
+  --card-hover:#18233d;
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --line:#1f2d47;
+  --brand:#6366f1;
+  --brand-soft:rgba(99,102,241,.14);
+  --success:#10b981;
+  --success-soft:rgba(16,185,129,.14);
+  --warn:#f59e0b;
+  --warn-soft:rgba(245,158,11,.15);
+  --danger:#ef4444;
+  --shadow:0 12px 32px rgba(0,0,0,.35);
+}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+html,body{height:100%}
+body{
+  margin:0;
+  font:14.5px/1.55 "Inter","Kantumruy Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(circle at 15% 0%, #172554 0%, #0b1120 42%), var(--bg);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
 [hidden]{display:none!important}
-h1,h2,h3{margin:0}
-button{font:inherit;cursor:pointer;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:#fff;color:var(--text)}
-button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
-button.primary:hover{background:#17604a}
-button.small{padding:4px 12px;font-size:13px}
-input,select{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
-input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px}
-label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-.error{color:var(--danger);min-height:1.4em;margin:8px 0 0;font-size:14px}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+button{
+  font:inherit;cursor:pointer;border-radius:10px;padding:9px 15px;
+  border:1px solid var(--line);background:var(--card-hover);color:var(--text);
+  font-weight:500;transition:all .16s ease;
+}
+button:hover:not(:disabled){border-color:#33486e;background:#1e2c4b}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{
+  background:linear-gradient(135deg,#6366f1 0%,#4f46e5 100%);
+  border-color:transparent;color:#fff;font-weight:600;
+  box-shadow:0 4px 14px rgba(99,102,241,.35);
+}
+button.primary:hover:not(:disabled){background:linear-gradient(135deg,#818cf8 0%,#6366f1 100%);transform:translateY(-1px)}
+button.small{padding:5px 10px;font-size:12.5px;border-radius:8px}
+input,select,textarea{
+  font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;background:#0d1526;color:var(--text);
+  transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+input:disabled{opacity:.55;cursor:not-allowed}
+label{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-bottom:5px}
+
+.error{color:#fca5a5;min-height:1.4em;margin:6px 0 0;font-size:13.5px}
+.ok{color:#6ee7b7;min-height:1.4em;margin:6px 0 0;font-size:13.5px}
 
 /* Login */
-#login{min-height:100vh;display:grid;place-items:center;padding:20px}
-.login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:0 8px 30px #0001}
-.logo{width:44px;height:44px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700;margin-bottom:16px}
-.login-card p{color:var(--muted);margin:4px 0 22px}
-.login-card button{width:100%;margin-top:14px}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{
+  width:100%;max-width:400px;background:rgba(19,28,49,.94);
+  backdrop-filter:blur(12px);border:1px solid var(--line);
+  border-radius:20px;padding:36px 32px;box-shadow:var(--shadow);
+}
+.logo{
+  width:46px;height:46px;border-radius:13px;
+  background:linear-gradient(135deg,#6366f1 0%,#3b82f6 100%);
+  color:#fff;display:grid;place-items:center;font-size:21px;font-weight:800;margin-bottom:18px;
+}
+.login-card h1{font-size:24px}
+.login-card p{color:var(--muted);margin:6px 0 22px;font-size:14px}
+.login-card button.primary{width:100%;margin-top:16px;padding:11px 16px}
 
-/* App */
-header{background:var(--card);border-bottom:1px solid var(--line)}
-.bar{max-width:1000px;margin:auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
-.brand .logo{width:34px;height:34px;font-size:17px;margin:0;border-radius:9px}
-main{max-width:1000px;margin:auto;padding:24px 20px 48px;display:grid;gap:20px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.stat span{color:var(--muted);font-size:13px}
-.stat b{display:block;font-size:26px;margin-top:2px}
+/* Header */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(11,17,32,.85);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.bar{
+  max-width:1240px;margin:auto;padding:13px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px}
+.brand .logo{width:36px;height:36px;font-size:17px;margin:0;border-radius:10px}
+.brand small{display:block;font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.2}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.switch-group{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:99px;background:#0d1526}
+.switch-group button{border:0;background:transparent;padding:5px 11px;border-radius:99px;font-size:12px}
+.switch-group button.active{background:var(--brand);color:#fff}
+
+main{max-width:1240px;margin:auto;padding:24px 24px 64px;display:grid;gap:20px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:18px 20px;position:relative;overflow:hidden;
+}
+.stat::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#6366f1,#3b82f6)}
+.stat:nth-child(2)::before{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.stat:nth-child(3)::before{background:linear-gradient(90deg,#10b981,#34d399)}
+.stat:nth-child(4)::before{background:linear-gradient(90deg,#8b5cf6,#ec4899)}
+.stat span{color:var(--muted);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.stat b{display:block;font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+
+/* Cards & Forms */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 4px 20px rgba(0,0,0,.18)}
+.card h2{font-size:16px;font-weight:600;margin-bottom:15px;color:#fff}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .head h2{margin:0}
 .search{width:220px;max-width:100%}
-.ok{color:var(--brand);min-height:1.4em;font-size:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.card h2{font-size:16px;margin-bottom:14px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .fields .full{grid-column:1/-1}
 .card form button{margin-top:14px}
-.wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:420px}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
-td.num,th.num{text-align:right}
+.lock{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lock input{width:155px}
+details summary{cursor:pointer;font-weight:600;font-size:15.5px;color:#fff;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details summary::after{content:"▾";color:var(--muted)}
+
+/* Tables */
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#0f172a}
+table{width:100%;border-collapse:collapse;min-width:460px}
+th{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:#16213a;padding:12px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:rgba(99,102,241,.06)}
 tr:last-child td{border-bottom:0}
-.empty{color:var(--muted);padding:14px 8px}
-.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
-.badge.draft{background:#fff3d6;color:#8a5a00}
-.badge.approved{background:#d9f2e6;color:#17604a}
-dialog{border:0;border-radius:16px;padding:24px;width:min(92vw,420px);box-shadow:0 20px 60px #0004;color:var(--text)}
-dialog::backdrop{background:#0008}
-dialog h2{margin-bottom:14px}
-.actions{display:flex;gap:10px;margin-top:16px}
-.lock{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lock input{width:150px}
-details summary{cursor:pointer;font-weight:600;font-size:16px}
-textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px}
-.slip td{border-bottom:1px solid var(--line);padding:6px 4px}.slip .tot td{font-weight:700}
-@media print{body>*:not(#slipDlg){display:none!important}#slipDlg{box-shadow:none;position:static;width:100%}.noprint{display:none}}
-@media(max-width:720px){.two,.stats{grid-template-columns:1fr}}
+.empty{color:var(--muted);padding:20px 12px;text-align:center}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600}
+.badge.draft{background:var(--warn-soft);color:#fcd34d}
+.badge.approved{background:var(--success-soft);color:#6ee7b7}
+
+/* Dialogs */
+dialog{border:1px solid var(--line);border-radius:18px;padding:26px;width:min(92vw,460px);background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(2,6,23,.72);backdrop-filter:blur(4px)}
+dialog h2{margin-bottom:14px;font-size:18px}
+.actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+.slip td{border-bottom:1px solid var(--line);padding:8px 6px}
+.slip .tot td{font-weight:700;color:#fff;background:rgba(99,102,241,.09)}
+
+@media print{
+  body>*:not(#slipDlg){display:none!important}
+  #slipDlg{box-shadow:none;position:static;width:100%;background:#fff;color:#000;border:0}
+  .slip .tot td{color:#000;background:#f1f5f9}
+  .noprint{display:none}
+}
+@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.two,.stats,.fields{grid-template-columns:1fr}.fields .full{grid-column:auto}}
 </style>
+</head>
+<body>
 
-<section id="login">
-  <form class="login-card" id="loginForm">
-    <div class="logo">₱</div>
-    <h1>Payroll</h1>
-    <p>Sign in to manage employees and pay.</p>
-    <label for="token">Admin password</label>
-    <input id="token" type="password" autocomplete="current-password" required autofocus>
-    <button class="primary">Sign in</button>
-    <div class="error" id="loginError" role="alert"></div>
-  </form>
-</section>
-
-<div id="app" hidden>
+<div id="app">
   <header><div class="bar">
-    <div class="brand"><div class="logo">₱</div>Payroll</div>
-    <button id="logout">Sign out</button>
+    <div class="brand">
+      <div class="logo">₱</div>
+      <div>PayFlow<small data-i18n="brandSub">Payroll &amp; HR Management</small></div>
+    </div>
+    <div class="controls">
+      <span id="sessionBadge" style="font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(99,102,241,.18);color:#a5b4fc"></span>
+      <div class="switch-group" aria-label="Currency">
+        <button type="button" data-curr="USD">USD ($)</button>
+        <button type="button" data-curr="KHR">KHR (៛)</button>
+      </div>
+      <div class="switch-group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="km">ខ្មែរ</button>
+      </div>
+      
+      <button id="logoutBtn" class="small">Sign out</button>
+    </div>
   </div></header>
+
   <main>
     <div class="stats">
-      <div class="stat"><span>Employees</span><b id="sEmp">0</b></div>
-      <div class="stat"><span>Draft payrolls</span><b id="sDraft">0</b></div>
-      <div class="stat"><span>Approved payrolls</span><b id="sApp">0</b></div>
+      <div class="stat"><span data-i18n="statEmp">Employees</span><b id="sEmp">0</b></div>
+      <div class="stat"><span data-i18n="statDraft">Draft payrolls</span><b id="sDraft">0</b></div>
+      <div class="stat"><span data-i18n="statApp">Approved payrolls</span><b id="sApp">0</b></div>
+      <div class="stat"><span data-i18n="statNet">Total Net Pay</span><b id="sNet">$0.00</b></div>
     </div>
+
     <div class="error" id="msg" role="alert"></div>
+
     <div class="two">
-      <section class="card"><h2>Add employee</h2>
+      <section class="card"><h2 data-i18n="addEmp">Add employee</h2>
         <form id="emp"><div class="fields">
-          <div><label>ID</label><input value="Auto" disabled></div>
-          <div><label>Name</label><input name="name" required></div>
-          <div><label>Position</label><input name="position"></div>
-          <div><label>Basic salary</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
-          <div><label>Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
-        </div><button class="primary">Add employee</button></form>
+          <div><label data-i18n="colId">ID</label><input value="Auto" disabled></div>
+          <div><label data-i18n="colName">Name</label><input name="name" required></div>
+          <div><label data-i18n="colPos">Position</label><input name="position"></div>
+          <div><label data-i18n="basicUsd">Basic salary (USD)</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
+          <div class="full"><label data-i18n="colDep">Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
+        </div><button class="primary" data-i18n="addEmp">Add employee</button></form>
       </section>
-      <section class="card"><h2>Calculate pay</h2>
+
+      <section class="card"><h2 data-i18n="calcPay">Calculate pay</h2>
         <form id="pay"><div class="fields">
-          <div class="full"><label>Employee</label><select name="employee_id" required></select></div>
-          <div class="full"><label>Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
-          <div><label>Allowance</label><input name="allowance" type="number" min="0" step="0.01" placeholder="0"></div>
-          <div><label>Deduction</label><input name="deduction" type="number" min="0" step="0.01" placeholder="0"></div>
-        </div><button class="primary">Calculate</button></form>
+          <div class="full"><label data-i18n="employee">Employee</label><select name="employee_id" required></select></div>
+          <div class="full"><label data-i18n="month">Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
+          <div><label data-i18n="allowanceUsd">Allowance (USD)</label><input name="allowance" type="number" min="0" step="0.01" placeholder="0"></div>
+          <div><label data-i18n="deductionUsd">Other deduction (USD)</label><input name="deduction" type="number" min="0" step="0.01" placeholder="0"></div>
+        </div><button class="primary" data-i18n="calculate">Calculate</button></form>
       </section>
     </div>
-    <section class="card"><h2>Attendance and leave</h2>
+
+    <section class="card"><h2 data-i18n="attLeave">Attendance &amp; leave</h2>
       <form id="att"><div class="fields">
-        <div class="full"><label>Employee</label><select name="employee_id" required></select></div>
-        <div class="full"><label>Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
-        <div><label>Overtime hours</label><input name="overtime_hours" type="number" min="0" step="0.5" placeholder="0"></div>
-        <div><label>Unpaid absence (days)</label><input name="unpaid_days" type="number" min="0" step="0.5" placeholder="0"></div>
-        <div><label>Paid leave (days, record only)</label><input name="paid_leave_days" type="number" min="0" step="0.5" placeholder="0"></div>
-      </div><button class="primary">Save attendance</button></form>
+        <div><label data-i18n="employee">Employee</label><select name="employee_id" required></select></div>
+        <div><label data-i18n="month">Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
+        <div><label data-i18n="otHours">Overtime hours</label><input name="overtime_hours" type="number" min="0" step="0.5" placeholder="0"></div>
+        <div><label data-i18n="unpaidDays">Unpaid absence (days)</label><input name="unpaid_days" type="number" min="0" step="0.5" placeholder="0"></div>
+        <div class="full"><label data-i18n="paidLeave">Paid leave (days, record only)</label><input name="paid_leave_days" type="number" min="0" step="0.5" placeholder="0"></div>
+      </div><button class="primary" data-i18n="saveAtt">Save attendance</button></form>
     </section>
-    <section class="card"><details><summary>Tax and NSSF rates</summary>
-      <form id="set" style="margin-top:14px"><div class="fields">
-        <div><label>Exchange rate (KHR per USD)</label><input name="fx_rate" type="number" step="any" required></div>
-        <div><label>Working days per month</label><input name="working_days" type="number" step="1" required></div>
-        <div><label>Overtime multiplier</label><input name="ot_multiplier" type="number" step="any" required></div>
-        <div><label>NSSF pension, employee % </label><input name="nssf_percent" type="number" step="any" required></div>
-        <div><label>NSSF min wage (KHR)</label><input name="nssf_min" type="number" step="any" required></div>
-        <div><label>NSSF max wage (KHR)</label><input name="nssf_max" type="number" step="any" required></div>
-        <div><label>Dependent deduction (KHR)</label><input name="dependent_deduction" type="number" step="any" required></div>
-        <div class="full"><label>Salary tax brackets (KHR): one line "from,rate%"</label><textarea name="brackets" rows="6" required></textarea></div>
-      </div><button class="primary">Save rates</button></form>
-    </section>
-    <section class="card"><div class="head"><h2>Payrolls</h2><div class="lock"><input id="lockMonth" type="month" aria-label="Month to lock"><button id="lockBtn">Approve all and lock month</button></div><input class="search" id="payQ" type="search" placeholder="Search by ID or name"></div>
-      <div class="wrap"><table style="min-width:860px">
-        <thead><tr><th>Employee ID<th>Month<th>Name<th class="num">Basic salary<th class="num">Allowance<th class="num">Deduction<th class="num">Tax<th class="num">Net pay<th>Status<th></tr></thead>
+
+    <section class="card"><details><summary data-i18n="taxRates">Tax and NSSF rates</summary>
+      <form id="set" style="margin-top:16px"><div class="fields">
+        <div><label data-i18n="fxRate">Exchange rate (KHR per USD)</label><input name="fx_rate" type="number" step="any" required></div>
+        <div><label data-i18n="workDays">Working days per month</label><input name="working_days" type="number" step="1" required></div>
+        <div><label data-i18n="otMult">Overtime multiplier</label><input name="ot_multiplier" type="number" step="any" required></div>
+        <div><label data-i18n="nssfPct">NSSF pension, employee %</label><input name="nssf_percent" type="number" step="any" required></div>
+        <div><label data-i18n="nssfMin">NSSF min wage (KHR)</label><input name="nssf_min" type="number" step="any" required></div>
+        <div><label data-i18n="nssfMax">NSSF max wage (KHR)</label><input name="nssf_max" type="number" step="any" required></div>
+        <div class="full"><label data-i18n="depDed">Dependent deduction (KHR)</label><input name="dependent_deduction" type="number" step="any" required></div>
+        <div class="full"><label data-i18n="bracketsLbl">Salary tax brackets (KHR): one line "from,rate%"</label><textarea name="brackets" rows="6" required></textarea></div>
+      </div><button class="primary" data-i18n="saveRates">Save rates</button></form>
+    </details></section>
+
+    <section class="card">
+      <div class="head">
+        <h2 data-i18n="payrolls">Payrolls</h2>
+        <div class="lock">
+          <input id="lockMonth" type="month" aria-label="Month to lock">
+          <button id="lockBtn" data-i18n="lockBtn">Approve all &amp; lock month</button>
+        </div>
+        <input class="search" id="payQ" type="search" data-i18n-ph="searchPh" placeholder="Search by ID or name">
+      </div>
+      <div class="wrap"><table style="min-width:1060px">
+        <thead><tr>
+          <th data-i18n="colId">ID<th data-i18n="month">Month<th data-i18n="colName">Name
+          <th class="num" data-i18n="basic">Basic<th class="num" data-i18n="allowance">Allowance
+          <th class="num" data-i18n="ot">OT<th class="num" data-i18n="absence">Absence
+          <th class="num" data-i18n="nssf">NSSF<th class="num" data-i18n="tax">Tax
+          <th class="num" data-i18n="deduction">Deduction<th class="num" data-i18n="netPay">Net pay
+          <th data-i18n="status">Status<th>
+        </tr></thead>
         <tbody id="payRows"></tbody></table></div>
     </section>
-    <section class="card"><div class="head"><h2>Employees</h2><input class="search" id="empQ" type="search" placeholder="Search by ID or name"></div>
+
+    <section class="card">
+      <div class="head">
+        <h2 data-i18n="employees">Employees</h2>
+        <input class="search" id="empQ" type="search" data-i18n-ph="searchPh" placeholder="Search by ID or name">
+      </div>
       <div class="wrap"><table>
-        <thead><tr><th>ID<th>Name<th>Position<th class="num">Basic salary<th class="num">Dependents<th></tr></thead>
+        <thead><tr>
+          <th data-i18n="colId">ID<th data-i18n="colName">Name<th data-i18n="colPos">Position
+          <th class="num" data-i18n="basic">Basic salary<th class="num" data-i18n="colDep">Dependents<th>
+        </tr></thead>
         <tbody id="empRows"></tbody></table></div>
     </section>
   </main>
 </div>
 
 <dialog id="editDlg">
-  <h2>Edit employee</h2>
+  <h2 data-i18n="editEmp">Edit employee</h2>
   <form id="editForm">
     <div class="fields">
-      <div><label>ID</label><input id="editId" disabled></div>
-      <div><label>Name</label><input name="name" required></div>
-      <div class="full"><label>Position</label><input name="position"></div>
-      <div><label>Basic salary</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
-          <div><label>Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
+      <div><label data-i18n="colId">ID</label><input id="editId" disabled></div>
+      <div><label data-i18n="colName">Name</label><input name="name" required></div>
+      <div class="full"><label data-i18n="colPos">Position</label><input name="position"></div>
+      <div><label data-i18n="basicUsd">Basic salary (USD)</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
+      <div><label data-i18n="colDep">Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
     </div>
     <div class="error" id="editError" role="alert"></div>
-    <div class="actions"><button class="primary">Save changes</button><button type="button" id="editCancel">Cancel</button></div>
+    <div class="actions"><button type="button" id="editCancel" data-i18n="cancel">Cancel</button><button class="primary" data-i18n="saveChanges">Save changes</button></div>
   </form>
 </dialog>
 
 <dialog id="slipDlg">
   <h2 id="slipTitle">Payslip</h2>
-  <p id="slipWho" style="color:var(--muted);margin:0 0 10px"></p>
+  <p id="slipWho" style="color:var(--muted);margin:0 0 12px"></p>
   <table class="slip" style="min-width:0"><tbody id="slipRows"></tbody></table>
-  <div class="actions noprint"><button class="primary" id="slipPrint">Print</button><button id="slipClose">Close</button></div>
+  <div class="actions noprint"><button id="slipClose" data-i18n="close">Close</button><button class="primary" id="slipPrint" data-i18n="print">Print</button></div>
 </dialog>
 
 <script>
 const $ = id => document.getElementById(id);
-const money = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-let token = sessionStorage.getItem('token') || '';
 
-function view(loggedIn) {
-  $('login').hidden = loggedIn;
-  $('app').hidden = !loggedIn;
+const I18N = {
+  en: {
+    title:'PayFlow', loginSub:'Sign in to manage employees, attendance, and payroll.',
+    adminPass:'Admin password', signIn:'Sign in', brandSub:'Payroll & HR Management', signOut:'Sign out',
+    statEmp:'Employees', statDraft:'Draft payrolls', statApp:'Approved payrolls', statNet:'Total Net Pay',
+    addEmp:'Add employee', colId:'ID', colName:'Name', colPos:'Position', basicUsd:'Basic salary (USD)', colDep:'Dependents',
+    calcPay:'Calculate pay', employee:'Employee', month:'Month', allowanceUsd:'Allowance (USD)', deductionUsd:'Other deduction (USD)', calculate:'Calculate',
+    attLeave:'Attendance & leave', otHours:'Overtime hours', unpaidDays:'Unpaid absence (days)', paidLeave:'Paid leave (days, record only)', saveAtt:'Save attendance',
+    taxRates:'Tax and NSSF rates', fxRate:'Exchange rate (KHR per USD)', workDays:'Working days per month', otMult:'Overtime multiplier',
+    nssfPct:'NSSF pension, employee %', nssfMin:'NSSF min wage (KHR)', nssfMax:'NSSF max wage (KHR)', depDed:'Dependent deduction (KHR)',
+    bracketsLbl:'Salary tax brackets (KHR): one line "from,rate%"', saveRates:'Save rates',
+    payrolls:'Payrolls', lockBtn:'Approve all & lock month', searchPh:'Search by ID or name',
+    basic:'Basic', allowance:'Allowance', ot:'OT', absence:'Absence', nssf:'NSSF', tax:'Tax', deduction:'Deduction', netPay:'Net pay', status:'Status',
+    employees:'Employees', editEmp:'Edit employee', cancel:'Cancel', saveChanges:'Save changes', close:'Close', print:'Print',
+    edit:'Edit', locked:'Locked', del:'Delete', payslip:'Payslip', approve:'Approve', draft:'draft', approved:'approved',
+    earnings:'Earnings', totalEarn:'Total earnings', deductions:'Deductions', totalDed:'Total deductions',
+    noEmp:'No employees yet. Add one above.', noPay:'No payrolls yet. Calculate one above.', noMatch:'No match.'
+  },
+  km: {
+    title:'PayFlow', loginSub:'ចូលប្រព័ន្ធដើម្បីគ្រប់គ្រងបុគ្គលិក វត្តមាន និងប្រាក់បៀវត្ស។',
+    adminPass:'ពាក្យសម្ងាត់អ្នកគ្រប់គ្រង', signIn:'ចូលប្រព័ន្ធ', brandSub:'ប្រព័ន្ធគ្រប់គ្រងប្រាក់បៀវត្ស', signOut:'ចាកចេញ',
+    statEmp:'បុគ្គលិកសរុប', statDraft:'ប្រាក់បៀវត្សព្រាង', statApp:'ប្រាក់បៀវត្សអនុម័ត', statNet:'ប្រាក់សុទ្ធសរុប',
+    addEmp:'បន្ថែមបុគ្គលិក', colId:'លេខកូដ', colName:'ឈ្មោះ', colPos:'តួនាទី', basicUsd:'ប្រាក់ខែគោល (USD)', colDep:'អ្នកក្នុងបន្ទុក',
+    calcPay:'គណនាប្រាក់បៀវត្ស', employee:'បុគ្គលិក', month:'ខែ', allowanceUsd:'ប្រាក់ឧបត្ថម្ភ (USD)', deductionUsd:'កាត់ប្រាក់ផ្សេងៗ (USD)', calculate:'គណនា',
+    attLeave:'វត្តមាន និងច្បាប់ឈប់សម្រាក', otHours:'ម៉ោងថែម (OT)', unpaidDays:'អវត្តមានគ្មានប្រាក់ខែ (ថ្ងៃ)', paidLeave:'ច្បាប់ឈប់មានប្រាក់ខែ (ថ្ងៃ)', saveAtt:'រក្សាទុកវត្តមាន',
+    taxRates:'អត្រាពន្ធ និង ប.ស.ស (NSSF)', fxRate:'អត្រាប្តូរប្រាក់ (KHR / USD)', workDays:'ថ្ងៃធ្វើការក្នុងមួយខែ', otMult:'មេគុណថែមម៉ោង',
+    nssfPct:'ភាគរយ ប.ស.ស បុគ្គលិក %', nssfMin:'ប្រាក់ឈ្នួលអប្បបរមា ប.ស.ស (KHR)', nssfMax:'ប្រាក់ឈ្នួលអតិបរមា ប.ស.ស (KHR)', depDed:'កាត់បន្ថយអ្នកក្នុងបន្ទុក (KHR)',
+    bracketsLbl:'កម្រិតពន្ធលើប្រាក់បៀវត្ស (KHR): "from,rate%"', saveRates:'រក្សាទុកអត្រា',
+    payrolls:'បញ្ជីប្រាក់បៀវត្ស', lockBtn:'អនុម័តទាំងអស់ & ចាក់សោខែ', searchPh:'ស្វែងរកតាមលេខកូដ ឬឈ្មោះ',
+    basic:'ប្រាក់ខែគោល', allowance:'ឧបត្ថម្ភ', ot:'ថែមម៉ោង', absence:'អវត្តមាន', nssf:'ប.ស.ស', tax:'ពន្ធ', deduction:'កាត់ផ្សេងៗ', netPay:'ប្រាក់សុទ្ធ', status:'ស្ថានភាព',
+    employees:'បុគ្គលិក', editEmp:'កែប្រែបុគ្គលិក', cancel:'បោះបង់', saveChanges:'រក្សាទុក', close:'បិទ', print:'បោះពុម្ព',
+    edit:'កែប្រែ', locked:'ចាក់សោ', del:'លុប', payslip:'បង្កាន់ដៃ', approve:'អនុម័ត', draft:'ព្រាង', approved:'អនុម័ត',
+    earnings:'ប្រាក់ចំណូល', totalEarn:'ចំណូលសរុប', deductions:'ការកាត់ប្រាក់', totalDed:'កាត់ប្រាក់សរុប',
+    noEmp:'មិនទាន់មានបុគ្គលិកទេ។', noPay:'មិនទាន់មានបញ្ជីប្រាក់បៀវត្សទេ។', noMatch:'រកមិនឃើញទេ។'
+  }
+};
+
+let lang = localStorage.getItem('pf_lang') || 'en';
+let curr = localStorage.getItem('pf_curr') || 'USD';
+let fxRate = 4100;
+let token = "f529c369741cb3ebca258fffe7a47e8f4406257e05295f8b";
+let allEmps = [], allPays = [];
+
+const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+const money = usd => {
+  const n = Number(usd) || 0;
+  if (curr === 'KHR') return Math.round(n * fxRate).toLocaleString('en-US') + ' ៛';
+  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+function applyI18n() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  document.querySelectorAll('[data-curr]').forEach(b => b.classList.toggle('active', b.dataset.curr === curr));
+  updateStats(); renderEmps(); renderPays();
 }
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('pf_lang', lang); applyI18n(); });
+document.querySelectorAll('[data-curr]').forEach(b => b.onclick = () => { curr = b.dataset.curr; localStorage.setItem('pf_curr', curr); applyI18n(); });
+
+function view(loggedIn) { $('login').hidden = loggedIn; $('app').hidden = !loggedIn; }
 function logout(message = '') {
-  token = '';
-  sessionStorage.removeItem('token');
-  $('token').value = '';
-  $('loginError').textContent = message;
-  view(false);
+  token = ''; sessionStorage.removeItem('token'); $('token').value = '';
+  $('loginError').textContent = message; view(false);
 }
 async function api(path, method = 'GET', body) {
   let r, data = {};
@@ -192,32 +370,28 @@ async function api(path, method = 'GET', body) {
   if (!r.ok) throw new Error(data.error || 'Something went wrong');
   return data;
 }
-function cell(tr, text, cls) {
-  const td = tr.insertCell(); td.textContent = text;
-  if (cls) td.className = cls;
-  return td;
+function cell(tr, text, cls) { const td = tr.insertCell(); td.textContent = text; if (cls) td.className = cls; return td; }
+function emptyRow(tbody, cols, text) { const td = tbody.insertRow().insertCell(); td.colSpan = cols; td.className = 'empty'; td.textContent = text; }
+function btn(text, onclick) { const b = document.createElement('button'); b.className = 'small'; b.textContent = text; b.onclick = onclick; return b; }
+
+function updateStats() {
+  $('sEmp').textContent = allEmps.length;
+  $('sDraft').textContent = allPays.filter(p => p.status === 'draft').length;
+  $('sApp').textContent = allPays.filter(p => p.status === 'approved').length;
+  const totalNet = allPays.reduce((s, p) => s + Number(p.net || 0), 0);
+  $('sNet').textContent = money(totalNet);
 }
-function emptyRow(tbody, cols, text) {
-  const td = tbody.insertRow().insertCell();
-  td.colSpan = cols; td.className = 'empty'; td.textContent = text;
-}
+
 async function refresh() {
   const [emps, pays] = await Promise.all([api('/employees'), api('/payrolls')]);
-  $('sEmp').textContent = emps.length;
-  $('sDraft').textContent = pays.filter(p => p.status === 'draft').length;
-  $('sApp').textContent = pays.filter(p => p.status === 'approved').length;
   $('pay').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
   $('att').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
-  loadSettings().catch(() => {});
-
+  await loadSettings().catch(() => {});
   allEmps = emps; allPays = pays;
-  renderEmps(); renderPays();
+  updateStats(); renderEmps(); renderPays();
 }
-let allEmps = [], allPays = [];
-// A short number (1-3 digits) searches by ID only; anything else searches names (and months).
 const matches = (q, id, name, month = '') => {
-  q = q.trim().toLowerCase();
-  if (!q) return true;
+  q = q.trim().toLowerCase(); if (!q) return true;
   if (/^\d{1,3}$/.test(q)) return String(id) === q;
   return name.toLowerCase().includes(q) || month.includes(q);
 };
@@ -225,84 +399,43 @@ function renderEmps() {
   const locked = new Set(allPays.filter(p => p.status === 'approved').map(p => p.employee_id));
   const list = allEmps.filter(e => matches($('empQ').value, e.id, e.name));
   $('empRows').replaceChildren();
-  if (!list.length) emptyRow($('empRows'), 6, allEmps.length ? 'No match.' : 'No employees yet. Add one above.');
+  if (!list.length) return emptyRow($('empRows'), 6, allEmps.length ? t('noMatch') : t('noEmp'));
   for (const e of list) {
     const tr = $('empRows').insertRow();
     cell(tr, e.id); cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num'); cell(tr, e.dependents, 'num');
-    const editBtn = btn(locked.has(e.id) ? 'Locked' : 'Edit', () => startEdit(e));
-    if (locked.has(e.id)) { editBtn.disabled = true; editBtn.title = 'Has an approved payroll'; }
-    cell(tr, '', 'num').append(editBtn, ' ',
-      btn('Delete', () => confirm(`Delete ${e.name}?`) && act2(() => api('/employees/' + e.id, 'DELETE'))));
+    const editBtn = btn(locked.has(e.id) ? t('locked') : t('edit'), () => startEdit(e));
+    if (locked.has(e.id)) editBtn.disabled = true;
+    cell(tr, '', 'num').append(editBtn, ' ', btn(t('del'), () => confirm(`Delete ${e.name}?`) && act2(() => api('/employees/' + e.id, 'DELETE'))));
   }
 }
 function renderPays() {
   const list = allPays.filter(p => matches($('payQ').value, p.employee_id, p.name, p.month));
   $('payRows').replaceChildren();
-  if (!list.length) emptyRow($('payRows'), 10, allPays.length ? 'No match.' : 'No payrolls yet. Calculate one above.');
+  if (!list.length) return emptyRow($('payRows'), 13, allPays.length ? t('noMatch') : t('noPay'));
   for (const p of list) {
     const tr = $('payRows').insertRow();
     cell(tr, p.employee_id); cell(tr, p.month); cell(tr, p.name);
-    cell(tr, money(p.basic), 'num'); cell(tr, money(p.allowance), 'num'); cell(tr, money(p.deduction), 'num');
-    cell(tr, money(p.tax), 'num'); cell(tr, money(p.net), 'num');
-    const badge = document.createElement('span');
-    badge.className = 'badge ' + p.status; badge.textContent = p.status;
+    cell(tr, money(p.basic), 'num'); cell(tr, money(p.allowance), 'num');
+    cell(tr, money(p.overtime_pay), 'num'); cell(tr, money(p.absence_deduction), 'num');
+    cell(tr, money(p.nssf), 'num'); cell(tr, money(p.tax), 'num');
+    cell(tr, money(p.deduction), 'num'); cell(tr, money(p.net), 'num');
+    const badge = document.createElement('span'); badge.className = 'badge ' + p.status; badge.textContent = t(p.status);
     cell(tr, '').append(badge);
     const act = cell(tr, '', 'num');
-    act.append(btn('Payslip', () => showSlip(p)), ' ');
+    act.append(btn(t('payslip'), () => showSlip(p)), ' ');
     if (p.status === 'draft')
-      act.append(btn('Approve', () => act2(() => api(`/payrolls/${p.id}/approve`, 'PATCH'))), ' ',
-        btn('Delete', () => confirm('Delete this draft payroll?') && act2(() => api('/payrolls/' + p.id, 'DELETE'))));
-  }
-}
-$('empQ').oninput = renderEmps;
-$('payQ').oninput = renderPays;
-function btn(text, onclick) {
-  const b = document.createElement('button');
-  b.className = 'small'; b.textContent = text; b.onclick = onclick;
-  return b;
-}
-let editingId = null;
-function startEdit(emp) {
-  editingId = emp.id;
-  $('editId').value = emp.id;
-  const f = $('editForm');
-  f.name.value = emp.name;
-  f.position.value = emp.position;
-  f.basic_salary.value = emp.basic_salary;
-  f.dependents.value = emp.dependents;
-  $('editError').textContent = '';
-  $('editDlg').showModal();
-}
-$('editCancel').onclick = () => $('editDlg').close();
-$('editForm').onsubmit = async e => {
-  e.preventDefault();
-  try {
-    const data = Object.fromEntries([...new FormData($('editForm'))].filter(([, v]) => v !== ''));
-    const r = await api('/employees/' + editingId, 'PUT', data);
-    $('msg').className = 'ok';
-    $('msg').textContent = r.drafts_updated ? `Saved. ${r.drafts_updated} draft payroll(s) recalculated.` : 'Saved.';
-    $('editForm').reset();
-    $('editDlg').close();
-    await refresh();
+      act.append(btn(t('approve'), () => act2(() => api(`/payrolls/${p.id}/approve`, 'PATCH'))), ' ', btn(t('del'), () => confirm('Delete this draft payroll?') && act2(() => api('/payrolls/' + p.id, 'DELETE')))); } } $('empQ').oninput = renderEmps; $('payQ').oninput = renderPays;  let editingId = null; function startEdit(emp) { editingId = emp.id; $('editId').value = emp.id; const f = $('editForm'); f.name.value = emp.name; f.position.value = emp.position; f.basic_salary.value = emp.basic_salary; f.dependents.value = emp.dependents; $('editError').textContent = ''; $('editDlg').showModal(); } $('editCancel').onclick = () => $('editDlg').close(); $('editForm').onsubmit = async e => { e.preventDefault(); try { const data = Object.fromEntries([...new FormData($('editForm'))].filter(([, v]) => v !== '')); const r = await api('/employees/' + editingId, 'PUT', data); $('msg').className = 'ok'; $('msg').textContent = r.drafts_updated ? `Saved. ${r.drafts_updated} draft(s) recalculated.` : 'Saved.';
+    $('editForm').reset(); $('editDlg').close(); await refresh();
   } catch (err) { $('editError').textContent = err.message; }
 };
 async function act2(fn) {
   $('msg').className = 'error'; $('msg').textContent = '';
   try { await fn(); await refresh(); } catch (e) { $('msg').textContent = e.message; }
 }
-
 $('loginForm').onsubmit = async e => {
-  e.preventDefault();
-  $('loginError').textContent = '';
-  token = $('token').value;
-  try {
-    await refresh();
-    sessionStorage.setItem('token', token);
-    view(true);
-  } catch (err) {
-    if (err.message !== 'Signed out') $('loginError').textContent = err.message;
-    else $('loginError').textContent = 'Wrong password';
-  }
+  e.preventDefault(); $('loginError').textContent = ''; token = $('token').value;
+  try { await refresh(); sessionStorage.setItem('token', token); view(true); }
+  catch (err) { $('loginError').textContent = err.message !== 'Signed out' ? err.message : 'Wrong password'; }
 };
 $('logout').onclick = () => logout();
 
@@ -314,22 +447,23 @@ for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
       const data = Object.fromEntries([...new FormData($(id))].filter(([, v]) => v !== ''));
       const r = await api(path, 'POST', data);
       $('msg').className = 'ok';
-      $('msg').textContent = id === 'emp' ? `Employee added: ID ${r.id}, ${r.name}` : `Payroll saved for employee ID ${r.employee_id}`;
+      $('msg').textContent = id === 'emp' ? `Employee added: ID ${r.id},${r.name}` : `Payroll saved for employee ID ${r.employee_id}`;
       if (id === 'emp') $(id).reset(); else resetPay();
     });
   };
 
-const note = t => { $('msg').className = 'ok'; $('msg').textContent = t; };
+const note = txt => { $('msg').className = 'ok'; $('msg').textContent = txt; };
 const SET = ['fx_rate', 'working_days', 'ot_multiplier', 'nssf_percent', 'nssf_min', 'nssf_max', 'dependent_deduction', 'brackets'];
 async function loadSettings() {
   const s = await api('/settings');
+  fxRate = Number(s.fx_rate) || 4100;
   for (const k of SET) $('set')[k].value = s[k];
 }
 $('set').onsubmit = e => {
   e.preventDefault();
   act2(async () => {
     const r = await api('/settings', 'PUT', Object.fromEntries(SET.map(k => [k, $('set')[k].value])));
-    note(`Rates saved. ${r.drafts_updated} draft payroll(s) recalculated.`);
+    note(`Rates saved. ${r.drafts_updated} draft(s) recalculated.`);
   });
 };
 $('att').onsubmit = e => {
@@ -337,7 +471,7 @@ $('att').onsubmit = e => {
   act2(async () => {
     const data = Object.fromEntries([...new FormData($('att'))].filter(([, v]) => v !== ''));
     const r = await api('/attendance', 'PUT', data);
-    note(`Attendance saved. ${r.drafts_updated} draft payroll(s) recalculated.`);
+    note(`Attendance saved. ${r.drafts_updated} draft(s) recalculated.`);
     $('att').reset(); $('att').month.value = new Date().toISOString().slice(0, 7);
   });
 };
@@ -345,37 +479,38 @@ $('lockBtn').onclick = () => {
   const m = $('lockMonth').value;
   if (!m) { $('msg').className = 'error'; $('msg').textContent = 'Choose a month to lock'; return; }
   if (!confirm(`Approve every draft for ${m} and lock the month? This cannot be undone.`)) return;
-  act2(async () => {
-    const r = await api(`/months/${m}/lock`, 'POST');
-    note(`${m} locked. ${r.approved} payroll(s) approved.`);
-  });
-};
-function showSlip(p) {
-  const n = v => Number(v);
-  const earn = [['Basic salary', n(p.basic)], ['Allowance', n(p.allowance)], ['Overtime pay', n(p.overtime_pay)]];
-  const ded = [['Unpaid absence', n(p.absence_deduction)], ['NSSF pension (employee)', n(p.nssf)],
-               ['Tax on salary', n(p.tax)], ['Other deduction', n(p.deduction)]];
-  const sum = a => a.reduce((t, [, v]) => t + v, 0);
-  $('slipTitle').textContent = `Payslip ${p.month}`;
-  $('slipWho').textContent = `${p.name} (ID ${p.employee_id}), ${p.status}`;
+  act2(async () => { const r = await api(`/months/${m}/lock`, 'POST'); note(`${m} locked. ${r.approved} payroll(s) approved.`); }); }; function showSlip(p) { const n = v => Number(v); const earn = [[t('basic'), n(p.basic)], [t('allowance'), n(p.allowance)], [t('ot'), n(p.overtime_pay)]]; const ded = [[t('absence'), n(p.absence_deduction)], [t('nssf'), n(p.nssf)], [t('tax'), n(p.tax)], [t('deduction'), n(p.deduction)]]; const sum = a => a.reduce((s, [, v]) => s + v, 0); $('slipTitle').textContent = `${t('payslip')} ${p.month}`; $('slipWho').textContent = `${p.name} (ID ${p.employee_id}) •${t(p.status)} • ${curr} (1 USD =${fxRate.toLocaleString()} KHR)`;
   const body = $('slipRows'); body.replaceChildren();
-  const row = (label, val, cls) => {
-    const tr = body.insertRow(); if (cls) tr.className = cls;
-    cell(tr, label); cell(tr, val === null ? '' : money(val), 'num');
-  };
-  row('Earnings', null, 'tot');
-  earn.forEach(([l, v]) => row(l, v));
-  row('Total earnings', sum(earn), 'tot');
-  row('Deductions', null, 'tot');
-  ded.forEach(([l, v]) => row(l, v));
-  row('Total deductions', sum(ded), 'tot');
-  row('Net pay', sum(earn) - sum(ded), 'tot');
+  const row = (label, val, cls) => { const tr = body.insertRow(); if (cls) tr.className = cls; cell(tr, label); cell(tr, val === null ? '' : money(val), 'num'); };
+  row(t('earnings'), null, 'tot'); earn.forEach(([l, v]) => row(l, v)); row(t('totalEarn'), sum(earn), 'tot');
+  row(t('deductions'), null, 'tot'); ded.forEach(([l, v]) => row(l, v)); row(t('totalDed'), sum(ded), 'tot');
+  row(t('netPay'), sum(earn) - sum(ded), 'tot');
   $('slipDlg').showModal();
 }
 $('slipClose').onclick = () => $('slipDlg').close();
 $('slipPrint').onclick = () => window.print();
 $('att').month.value = new Date().toISOString().slice(0, 7);
 resetPay();
-if (token) refresh().then(() => view(true)).catch(() => {});
+applyI18n();
+refresh().catch(() => {});
 </script>
+
+<script>
+(() => {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem("pf_session") || "null"); } catch {}
+  if (!s || !s.role) {
+    window.location.href = "/auth.html";
+    return;
+  }
+  const badge = document.getElementById("sessionBadge");
+  if (badge) badge.textContent = (s.name ? s.name + " • " : "") + s.role.toUpperCase();
+  const out = document.getElementById("logoutBtn");
+  if (out) out.onclick = () => {
+    localStorage.removeItem("pf_session");
+    window.location.href = "/auth.html";
+  };
+})();
+</script>
+</body>
 </html>
