@@ -1,4 +1,3 @@
-# Payroll MGM
 
 ## DFD
 ```mermaid
