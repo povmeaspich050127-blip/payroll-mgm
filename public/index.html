@@ -354,10 +354,10 @@ function applyI18n() {
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('pf_lang', lang); applyI18n(); });
 document.querySelectorAll('[data-curr]').forEach(b => b.onclick = () => { curr = b.dataset.curr; localStorage.setItem('pf_curr', curr); applyI18n(); });
 
-function view(loggedIn) { $('login').hidden = loggedIn; $('app').hidden = !loggedIn; }
+function view(loggedIn) { if ($("login")) $("login").hidden = loggedIn; if ($("app")) $("app").hidden = !loggedIn; }
 function logout(message = '') {
-  token = ''; sessionStorage.removeItem('token'); $('token').value = '';
-  $('loginError').textContent = message; view(false);
+  token = ''; sessionStorage.removeItem('token'); if ($("token")) $("token").value = "";
+  if ($("loginError")) $("loginError").textContent = message; view(false);
 }
 async function api(path, method = 'GET', body) {
   let r, data = {};
@@ -432,12 +432,12 @@ async function act2(fn) {
   $('msg').className = 'error'; $('msg').textContent = '';
   try { await fn(); await refresh(); } catch (e) { $('msg').textContent = e.message; }
 }
-$('loginForm').onsubmit = async e => {
-  e.preventDefault(); $('loginError').textContent = ''; token = $('token').value;
+if ($("loginForm")) $("loginForm").onsubmit = async e => {
+  e.preventDefault(); if ($("loginError")) $("loginError").textContent = ''; if ($("token")) token = $("token").value;
   try { await refresh(); sessionStorage.setItem('token', token); view(true); }
-  catch (err) { $('loginError').textContent = err.message !== 'Signed out' ? err.message : 'Wrong password'; }
+  catch (err) { if ($("loginError")) $("loginError").textContent = err.message !== 'Signed out' ? err.message : 'Wrong password'; }
 };
-$('logout').onclick = () => logout();
+if ($("logout")) $("logout").onclick = () => logout();
 
 function resetPay() { $('pay').reset(); $('pay').month.value = new Date().toISOString().slice(0, 7); }
 for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
