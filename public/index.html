@@ -354,7 +354,7 @@ function applyI18n() {
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('pf_lang', lang); applyI18n(); });
 document.querySelectorAll('[data-curr]').forEach(b => b.onclick = () => { curr = b.dataset.curr; localStorage.setItem('pf_curr', curr); applyI18n(); });
 
-function view(loggedIn) { if ($("login")) $("login").hidden = loggedIn; if ($("app")) $("app").hidden = !loggedIn; }
+function view(loggedIn) { if ($("app")) $("app").hidden = false; }
 function logout(message = '') {
   token = ''; sessionStorage.removeItem('token'); if ($("token")) $("token").value = "";
   if ($("loginError")) $("loginError").textContent = message; view(false);
