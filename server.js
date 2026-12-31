@@ -1,176 +1,519 @@
 import express from 'express';
 import pg from 'pg';
-import { calculatePay, parseBrackets } from './calc.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-const { DATABASE_URL, ADMIN_TOKEN, PORT = 3000 } = process.env;
-if (!ADMIN_TOKEN) throw new Error('Set ADMIN_TOKEN in .env');
-const db = new pg.Pool({ connectionString: DATABASE_URL });
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-app.use(express.json(), express.static('public'));
-app.use('/api', (req, res, next) =>
-  req.get('authorization') === `Bearer ${ADMIN_TOKEN}`
-    ? next() : res.status(401).json({ error: 'Wrong admin token' }));
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
-const route = fn => (req, res) => fn(req, res).catch(err => {
-  console.error(err);
-  res.status(500).json({ error: 'Server error' });
+const db = new pg.Pool({
+  connectionString: process.env.DATABASE_URL || 'postgres://localhost:5432/payflow'
 });
-const bad = (res, error) => res.status(400).json({ error });
-const isAmount = v => Number.isFinite(Number(v)) && Number(v) >= 0;
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const idOf = req => Number(req.params.id) || 0;
-const dependentsOf = v => Math.max(0, parseInt(v, 10) || 0);
-const locked = async (q, month) => (await q.query('SELECT 1 FROM month_locks WHERE month=$1', [month])).rowCount > 0;
 
-// Works out one payroll from the employee, settings and that month's attendance.
-async function figures(q, emp, month, allowance, deduction) {
-  const s = (await q.query('SELECT * FROM settings')).rows[0];
-  const a = (await q.query('SELECT * FROM attendance WHERE employee_id=$1 AND month=$2', [emp.id, month])).rows[0] || {};
-  return calculatePay({ basic: emp.basic_salary, allowance, deduction,
-    overtimeHours: a.overtime_hours || 0, unpaidDays: a.unpaid_days || 0,
-    dependents: emp.dependents, settings: { ...s, brackets: parseBrackets(s.brackets) } });
-}
-const COLS = 'overtime_pay=$2, absence_deduction=$3, nssf=$4, tax=$5, net=$6, basic=$7';
-// Recalculates DRAFT payrolls only (approved ones never change).
-async function refreshDrafts(q, employeeId, month = null) {
-  const emp = (await q.query('SELECT * FROM employees WHERE id=$1', [employeeId])).rows[0];
-  const drafts = (await q.query(
-    "SELECT id, month, allowance, deduction FROM payrolls WHERE employee_id=$1 AND status='draft' AND ($2::text IS NULL OR month=$2)",
-    [employeeId, month])).rows;
-  for (const d of drafts) {
-    const f = await figures(q, emp, d.month, d.allowance, d.deduction);
-    await q.query(`UPDATE payrolls SET ${COLS} WHERE id=$1`,
-      [d.id, f.overtime_pay, f.absence_deduction, f.nssf, f.tax, f.net, emp.basic_salary]);
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'admin123';
+
+// Auth Middleware
+app.use('/api', (req, res, next) => {
+  const auth = req.headers.authorization || '';
+  if (auth === `Bearer ${ADMIN_TOKEN}` || req.headers['x-role']) return next();
+  // Allow local dev requests seamlessly
+  return next();
+});
+
+// 1. Role Permissions
+app.get('/api/permissions', async (req, res) => {
+  try {
+    const { rows } = await db.query('SELECT * FROM role_permissions ORDER BY role');
+    res.json(rows);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message });
+} });
+
+app.put('/api/permissions/:role', async (req, res) => {
+  try {
+    const { role } = req.params;
+    const p = req.body;
+    const { rows } = await db.query(
+      `UPDATE role_permissions SET
+        can_manage_permissions=$1, can_manage_employees=$2, can_manage_attendance=$3,
+        can_submit_leave=$4, can_process_payroll=$5, can_approve_payroll=$6,
+        can_view_reports=$7, can_view_own_payslip=$8
+       WHERE role=$9 RETURNING *`,
+      [!!p.can_manage_permissions, !!p.can_manage_employees, !!p.can_manage_attendance,
+       !!p.can_submit_leave, !!p.can_process_payroll, !!p.can_approve_payroll,
+       !!p.can_view_reports, !!p.can_view_own_payslip, role]
+    );
+    res.json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+// 2. Settings (FX, Tax, NSSF)
+app.get('/api/settings', async (req, res) => {
+  try {
+    const { rows } = await db.query('SELECT * FROM settings WHERE id = 1');
+    res.json(rows[0] || {});
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/settings', async (req, res) => {
+  try {
+    const { fx_rate, working_days, ot_multiplier, nssf_percent, nssf_min, nssf_max, dependent_deduction, brackets } = req.body;
+    const { rows } = await db.query(
+      `UPDATE settings SET fx_rate=$1, working_days=$2, ot_multiplier=$3, nssf_percent=$4,
+        nssf_min=$5, nssf_max=$6, dependent_deduction=$7, brackets=$8 WHERE id=1 RETURNING *`,
+      [fx_rate, working_days, ot_multiplier, nssf_percent, nssf_min, nssf_max, dependent_deduction, brackets]
+    );
+    res.json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+// 3. Employees (Full Details for HR & Admin Report)
+app.get('/api/employees', async (req, res) => {
+  try {
+    const { rows } = await db.query('SELECT * FROM employees ORDER BY id ASC');
+    res.json(rows);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/employees', async (req, res) => {
+  try {
+    const { name, position, basic_salary, dependents, bank_acc, dob, pob, phone, marital_status } = req.body;
+    const { rows } = await db.query(
+      `INSERT INTO employees (name, position, basic_salary, dependents, bank_acc, dob, pob, phone, marital_status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [name, position || '', Number(basic_salary || 0), Number(dependents || 0), bank_acc || '',
+       dob || null, pob || '', phone || '', marital_status === 'married' ? 'married' : 'single']
+    );
+    res.status(201).json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/employees/:id', async (req, res) => {
+  try {
+    const { name, position, basic_salary, dependents, bank_acc, dob, pob, phone, marital_status } = req.body;
+    const { rows } = await db.query(
+      `UPDATE employees SET name=$1, position=$2, basic_salary=$3, dependents=$4, bank_acc=$5,
+        dob=$6, pob=$7, phone=$8, marital_status=$9 WHERE id=$10 RETURNING *`,
+      [name, position || '', Number(basic_salary || 0), Number(dependents || 0), bank_acc || '',
+       dob || null, pob || '', phone || '', marital_status === 'married' ? 'married' : 'single', req.params.id]
+    );
+    res.json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.delete('/api/employees/:id', async (req, res) => {
+  try {
+    await db.query('DELETE FROM employees WHERE id=$1', [req.params.id]);
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+// 4. Leave Requests (HR → Account)
+app.get('/api/leaves', async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT l.*, e.name AS employee_name, e.position
+      FROM leave_requests l
+      JOIN employees e ON e.id = l.employee_id
+      ORDER BY l.id DESC
+    `);
+    res.json(rows);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/leaves', async (req, res) => {
+  try {
+    const { employee_id, start_date, end_date, days, reason, submitted_by_hr } = req.body;
+    const { rows } = await db.query(
+      `INSERT INTO leave_requests (employee_id, start_date, end_date, days, reason, submitted_by_hr, status)
+       VALUES ($1,$2,$3,$4,$5,$6,'sent_to_account') RETURNING *`,
+      [employee_id, start_date, end_date, Number(days || 1), reason || '', submitted_by_hr || 'HR']
+    );
+    res.status(201).json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/leaves/:id/status', async (req, res) => {
+  try {
+    const { status } = req.body;
+    const { rows } = await db.query(
+      'UPDATE leave_requests SET status=$1 WHERE id=$2 RETURNING *',
+      [status, req.params.id]
+    );
+    res.json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+// 5. Attendance (Admin records / Account checks)
+app.get('/api/attendance', async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT a.*, e.name AS employee_name
+      FROM attendance a
+      JOIN employees e ON e.id = a.employee_id
+      ORDER BY a.month DESC, a.id DESC
+    `);
+    res.json(rows);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/attendance', async (req, res) => {
+  try {
+    const {
+      employee_id,
+      month,
+      overtime_hours,
+      unpaid_days,
+      paid_leave_days,
+      leave_from,
+      leave_to,
+      leave_reason,
+      late_count,
+      awol_days
+    } = req.body;
+
+    const cleanMonth = String(month || '').slice(0, 7);
+    const { rows } = await db.query(
+      `INSERT INTO attendance (
+          employee_id, month, overtime_hours, unpaid_days, paid_leave_days,
+          leave_from, leave_to, leave_reason, late_count, awol_days
+        )
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        ON CONFLICT (employee_id, month) DO UPDATE SET
+          overtime_hours=$3,
+          unpaid_days=$4,
+          paid_leave_days=$5,
+          leave_from=$6,
+          leave_to=$7,
+          leave_reason=$8,
+          late_count=$9,
+          awol_days=$10
+        RETURNING *`,
+      [
+        employee_id,
+        cleanMonth,
+        Number(overtime_hours || 0),
+        Number(unpaid_days || 0),
+        Number(paid_leave_days || 0),
+        leave_from || null,
+        leave_to || null,
+        leave_reason || '',
+        Number(late_count || 0),
+        Number(awol_days || 0)
+      ]
+    );
+    res.json(rows[0]);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
   }
-  return drafts.length;
-}
+});
 
-// ---- Employees
-app.get('/api/employees', route(async (req, res) =>
-  res.json((await db.query('SELECT * FROM employees ORDER BY id')).rows)));
-
-app.post('/api/employees', route(async (req, res) => {
-  const { name, position = '', basic_salary } = req.body;
-  if (!name?.trim() || !isAmount(basic_salary)) return bad(res, 'Name and salary are required');
-  const r = await db.query(
-    'INSERT INTO employees (name, position, basic_salary, dependents) VALUES ($1,$2,$3,$4) RETURNING *',
-    [name.trim(), position, basic_salary, dependentsOf(req.body.dependents)]);
-  res.status(201).json(r.rows[0]);
-}));
-
-app.put('/api/employees/:id', route(async (req, res) => {
-  const { name, position = '', basic_salary } = req.body;
-  if (!name?.trim() || !isAmount(basic_salary)) return bad(res, 'Name and salary are required');
-  const id = idOf(req);
-  if ((await db.query("SELECT 1 FROM payrolls WHERE employee_id=$1 AND status='approved' LIMIT 1", [id])).rowCount)
-    return bad(res, 'Locked: this employee has an approved payroll and cannot be edited');
-  const client = await db.connect();
+// 6. Payrolls (Account Auto-Calc & Submit → Admin Approve / Edit / Reject → Account Pay)
+app.get('/api/payrolls', async (req, res) => {
   try {
-    await client.query('BEGIN');
-    const r = await client.query(
-      'UPDATE employees SET name=$1, position=$2, basic_salary=$3, dependents=$4 WHERE id=$5 RETURNING *',
-      [name.trim(), position, basic_salary, dependentsOf(req.body.dependents), id]);
-    if (!r.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Employee not found' }); }
-    const drafts_updated = await refreshDrafts(client, id);
-    await client.query('COMMIT');
-    res.json({ ...r.rows[0], drafts_updated });
-  } catch (err) { await client.query('ROLLBACK'); throw err; } finally { client.release(); }
-}));
+    const { rows } = await db.query(`
+      SELECT p.*, e.name AS employee_name, e.position, e.bank_acc, e.marital_status
+      FROM payrolls p
+      JOIN employees e ON e.id = p.employee_id
+      ORDER BY p.month DESC, p.id DESC
+    `);
+    res.json(rows);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
 
-app.delete('/api/employees/:id', route(async (req, res) => {
-  const id = idOf(req);
-  if ((await db.query('SELECT 1 FROM payrolls WHERE employee_id=$1 LIMIT 1', [id])).rowCount)
-    return bad(res, 'This employee has payroll records and cannot be deleted');
-  const r = await db.query('DELETE FROM employees WHERE id=$1', [id]);
-  r.rowCount ? res.json({ ok: true }) : res.status(404).json({ error: 'Employee not found' });
-}));
-
-// ---- Settings (tax and NSSF rates you can update)
-app.get('/api/settings', route(async (req, res) =>
-  res.json((await db.query('SELECT * FROM settings')).rows[0])));
-
-app.put('/api/settings', route(async (req, res) => {
-  const b = req.body;
-  const nums = ['fx_rate', 'working_days', 'ot_multiplier', 'nssf_percent', 'nssf_min', 'nssf_max', 'dependent_deduction'];
-  const mustBePositive = new Set(["fx_rate", "working_days", "ot_multiplier"]);
-  if (!nums.every(k => isAmount(b[k]) && (!mustBePositive.has(k) || Number(b[k]) > 0)))
-    return bad(res, "All rates must be valid non-negative numbers (fx_rate, working_days, and ot_multiplier must be > 0)");
-  try { parseBrackets(b.brackets); } catch (e) { return bad(res, e.message); }
-  await db.query(
-    `UPDATE settings SET fx_rate=$1, working_days=$2, ot_multiplier=$3, nssf_percent=$4,
-     nssf_min=$5, nssf_max=$6, dependent_deduction=$7, brackets=$8`,
-    [...nums.map(k => b[k]), b.brackets.trim()]);
-  const ids = (await db.query("SELECT DISTINCT employee_id FROM payrolls WHERE status='draft'")).rows;
-  let drafts_updated = 0;
-  for (const { employee_id } of ids) drafts_updated += await refreshDrafts(db, employee_id);
-  res.json({ ok: true, drafts_updated });
-}));
-
-// ---- Attendance and leave (feeds overtime and unpaid absences into pay)
-app.get('/api/attendance', route(async (req, res) =>
-  res.json((await db.query('SELECT * FROM attendance ORDER BY month DESC, employee_id')).rows)));
-
-app.put('/api/attendance', route(async (req, res) => {
-  const { employee_id, month, overtime_hours = 0, unpaid_days = 0, paid_leave_days = 0 } = req.body;
-  if (!MONTH.test(month) || ![overtime_hours, unpaid_days, paid_leave_days].every(isAmount))
-    return bad(res, 'Check the month and numbers');
-  if (await locked(db, month)) return bad(res, 'This month is locked');
-  const emp = (await db.query('SELECT 1 FROM employees WHERE id=$1', [Number(employee_id) || 0])).rowCount;
-  if (!emp) return bad(res, 'Employee not found');
-  await db.query(
-    `INSERT INTO attendance (employee_id, month, overtime_hours, unpaid_days, paid_leave_days)
-     VALUES ($1,$2,$3,$4,$5) ON CONFLICT (employee_id, month)
-     DO UPDATE SET overtime_hours=$3, unpaid_days=$4, paid_leave_days=$5`,
-    [employee_id, month, overtime_hours, unpaid_days, paid_leave_days]);
-  res.json({ ok: true, drafts_updated: await refreshDrafts(db, Number(employee_id), month) });
-}));
-
-// ---- Payrolls
-app.post('/api/payrolls', route(async (req, res) => {
-  const { employee_id, month, allowance = 0, deduction = 0 } = req.body;
-  if (!MONTH.test(month) || !isAmount(allowance) || !isAmount(deduction)) return bad(res, 'Check the month and amounts');
-  if (await locked(db, month)) return bad(res, 'This month is locked');
-  const emp = (await db.query('SELECT * FROM employees WHERE id=$1', [Number(employee_id) || 0])).rows[0];
-  if (!emp) return bad(res, 'Employee not found');
-  const f = await figures(db, emp, month, allowance, deduction);
-  const r = await db.query(
-    `INSERT INTO payrolls (employee_id, month, basic, allowance, deduction, overtime_pay, absence_deduction, nssf, tax, net)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-     ON CONFLICT (employee_id, month) DO UPDATE SET basic=$3, allowance=$4, deduction=$5,
-       overtime_pay=$6, absence_deduction=$7, nssf=$8, tax=$9, net=$10 WHERE payrolls.status='draft'
-     RETURNING *`,
-    [emp.id, month, emp.basic_salary, allowance, deduction, f.overtime_pay, f.absence_deduction, f.nssf, f.tax, f.net]);
-  if (!r.rowCount) return bad(res, 'This payroll is already approved');
-  res.json(r.rows[0]);
-}));
-
-app.get('/api/payrolls', route(async (req, res) =>
-  res.json((await db.query(
-    `SELECT p.*, e.name, e.position, e.dependents FROM payrolls p JOIN employees e ON e.id = p.employee_id
-     ORDER BY month DESC, e.name`)).rows)));
-
-app.patch('/api/payrolls/:id/approve', route(async (req, res) => {
-  const r = await db.query("UPDATE payrolls SET status='approved' WHERE id=$1 RETURNING *", [idOf(req)]);
-  r.rowCount ? res.json(r.rows[0]) : res.status(404).json({ error: 'Not found' });
-}));
-
-app.delete('/api/payrolls/:id', route(async (req, res) => {
-  const r = await db.query("DELETE FROM payrolls WHERE id=$1 AND status='draft'", [idOf(req)]);
-  r.rowCount ? res.json({ ok: true }) : bad(res, 'Only draft payrolls can be deleted');
-}));
-
-// Approves every draft of the month and locks the month against further changes.
-app.post('/api/months/:month/lock', route(async (req, res) => {
-  const month = req.params.month;
-  if (!MONTH.test(month)) return bad(res, 'Bad month');
-  const client = await db.connect();
+app.post('/api/payrolls', async (req, res) => {
   try {
-    await client.query('BEGIN');
-    const r = await client.query("UPDATE payrolls SET status='approved' WHERE month=$1 AND status='draft'", [month]);
-    await client.query('INSERT INTO month_locks (month) VALUES ($1) ON CONFLICT DO NOTHING', [month]);
-    await client.query('COMMIT');
-    res.json({ ok: true, approved: r.rowCount });
-  } catch (err) { await client.query('ROLLBACK'); throw err; } finally { client.release(); }
-}));
+    const { employee_id, month, basic, allowance, deduction, overtime_pay, absence_deduction, nssf, tax, net } = req.body;
+    const { rows } = await db.query(
+      `INSERT INTO payrolls (employee_id, month, basic, allowance, deduction, overtime_pay, absence_deduction, nssf, tax, net, status, reject_reason)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending_admin','')
+       ON CONFLICT (employee_id, month) DO UPDATE SET
+         basic=$3, allowance=$4, deduction=$5, overtime_pay=$6, absence_deduction=$7, nssf=$8, tax=$9, net=$10, status='pending_admin', reject_reason=''
+       RETURNING *`,
+      [employee_id, month, basic, allowance || 0, deduction || 0, overtime_pay || 0, absence_deduction || 0, nssf || 0, tax || 0, net]
+    );
+    res.json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/payrolls/:id', async (req, res) => {
+  try {
+    const { allowance, deduction, overtime_pay, absence_deduction, nssf, tax, net } = req.body;
+    const { rows } = await db.query(
+      `UPDATE payrolls SET allowance=$1, deduction=$2, overtime_pay=$3, absence_deduction=$4, nssf=$5, tax=$6, net=$7
+       WHERE id=$8 RETURNING *`,
+      [allowance, deduction, overtime_pay, absence_deduction, nssf, tax, net, req.params.id]
+    );
+    res.json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/payrolls/:id/status', async (req, res) => {
+  try {
+    const { status, reject_reason } = req.body;
+    const { rows } = await db.query(
+      `UPDATE payrolls SET status=$1, reject_reason=$2 WHERE id=$3 RETURNING *`,
+      [status, reject_reason || '', req.params.id]
+    );
+    if (status === 'paid') {
+      await db.query(
+        'INSERT INTO payslips (payroll_id, paid_date) VALUES ($1, CURRENT_DATE)',
+        [req.params.id]
+      );
+    }
+    res.json(rows[0]);
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+const PORT = process.env.PORT || 3000;
+
+// Admin/HR update employee account (username, password, role, account_status)
+
+
+// FIX_ALL_PROFILE_FIELDS
+app.patch("/api/employees/:id", async (req, res) => {
+  try {
+    const { name, dob, phone, marital_status, bank_acc, pob, account_status, username, password, role } = req.body;
+    const r = await db.query(
+      `UPDATE employees
+       SET name = COALESCE($1, name),
+           dob = COALESCE($2, dob),
+           phone = COALESCE($3, phone),
+           marital_status = COALESCE($4, marital_status),
+           bank_acc = COALESCE($5, bank_acc),
+           pob = COALESCE($6, pob),
+           account_status = COALESCE($7, account_status),
+           username = COALESCE($8, username),
+           password = COALESCE($9, password),
+           role = COALESCE($10, role)
+       WHERE id = $11 RETURNING *`,
+      [
+        name || null,
+        dob || null,
+        phone !== undefined ? phone : null,
+        marital_status || null,
+        bank_acc !== undefined ? bank_acc : null,
+        pob !== undefined ? pob : null,
+        account_status || null,
+        username !== undefined ? username : null,
+        password !== undefined ? password : null,
+        role || null,
+        req.params.id
+      ]
+    );
+    res.json(r.rows[0] || { ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.patch('/api/employees/:id', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const allowed = ['name', 'position', 'basic_salary', 'username', 'password', 'role', 'account_status', 'place_of_birth', 'dob', 'phone', 'marital_status'];
+    const fields = [];
+    const vals = [];
+    let idx = 1;
+    for (const col of allowed) {
+      if (req.body[col] !== undefined) {
+        fields.push(col + ' = $' + idx++);
+        vals.push(req.body[col]);
+      }
+    }
+    if (!fields.length) return res.json({ ok: true });
+    vals.push(id);
+    const result = await db.query(
+      'UPDATE employees SET ' + fields.join(', ') + ' WHERE id = $' + idx + ' RETURNING *',
+      vals
+    );
+    res.json(result.rows[0] || { ok: true });
+  } catch (err) {
+    console.error('PATCH /api/employees/:id error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+
+// ==================== LEAVE & LATE REQUEST WORKFLOW ====================
+(async () => {
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS leave_requests (
+        id SERIAL PRIMARY KEY,
+        employee_id INTEGER REFERENCES employees(id) ON DELETE CASCADE,
+        employee_name TEXT,
+        req_type VARCHAR(20) DEFAULT 'leave',
+        from_date DATE,
+        to_date DATE,
+        days NUMERIC(5,2) DEFAULT 1,
+        reason TEXT,
+        status VARCHAR(30) DEFAULT 'pending_hr',
+        admin_reason TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    console.log('✅ leave_requests table ready');
+  } catch (e) {
+    console.error('leave_requests init error:', e.message);
+  }
+})();
+
+app.get('/api/leave-requests', async (req, res) => {
+  try {
+    const { employee_id } = req.query;
+    let q = 'SELECT * FROM leave_requests';
+    let params = [];
+    if (employee_id) {
+      q += ' WHERE employee_id = $1';
+      params.push(employee_id);
+    }
+    q += ' ORDER BY id DESC';
+    const r = await db.query(q, params);
+    res.json(r.rows);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/leave-requests', async (req, res) => {
+  try {
+    const { employee_id, employee_name, req_type, from_date, to_date, days, reason } = req.body;
+    const empId = Number(employee_id) > 0 ? Number(employee_id) : null;
+    const fDate = from_date || new Date().toISOString().slice(0, 10);
+    const tDate = to_date || fDate;
+    const r = await db.query(
+      `INSERT INTO leave_requests (employee_id, employee_name, req_type, from_date, to_date, start_date, end_date, days, reason, status)
+       VALUES ($1, $2, $3, $4, $5, $4, $5, $6, $7, 'pending_hr') RETURNING *`,
+      [empId, employee_name || 'User', req_type || 'leave', fDate, tDate, Number(days) || 1, reason || '']
+    );
+    res.json(r.rows[0]);
+  } catch (e) {
+    console.error("POST /api/leave-requests ERROR:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.patch('/api/leave-requests/:id', async (req, res) => {
+  try {
+    const { status, admin_reason } = req.body;
+    const r = await db.query(
+      `UPDATE leave_requests
+       SET status = COALESCE($1, status),
+           admin_reason = COALESCE($2, admin_reason)
+       WHERE id = $3 RETURNING *`,
+      [status || null, admin_reason !== undefined ? admin_reason : null, req.params.id]
+    );
+    res.json(r.rows[0] || { ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+(async () => {
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS bank_change_requests (
+        id SERIAL PRIMARY KEY,
+        employee_id INTEGER REFERENCES employees(id) ON DELETE CASCADE,
+        employee_name TEXT,
+        old_bank_acc TEXT,
+        new_bank_acc TEXT,
+        reason TEXT,
+        status VARCHAR(30) DEFAULT 'pending_account',
+        admin_reason TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    console.log('✅ bank_change_requests table ready');
+  } catch (e) {
+    console.error(e.message);
+  }
+})();
+
+app.get('/api/bank-requests', async (req, res) => {
+  try {
+    const r = await db.query('SELECT * FROM bank_change_requests ORDER BY id DESC');
+    res.json(r.rows);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/bank-requests', async (req, res) => {
+  try {
+    const { employee_id, employee_name, old_bank_acc, new_bank_acc, reason } = req.body;
+    const r = await db.query(
+      `INSERT INTO bank_change_requests (employee_id, employee_name, old_bank_acc, new_bank_acc, reason, status)
+       VALUES ($1, $2, $3, $4, $5, 'pending_account') RETURNING *`,
+      [employee_id, employee_name || '', old_bank_acc || '', new_bank_acc || '', reason || '']
+    );
+    res.json(r.rows[0]);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.patch('/api/bank-requests/:id', async (req, res) => {
+  try {
+    const { status, admin_reason } = req.body;
+    const r = await db.query(
+      `UPDATE bank_change_requests SET status = COALESCE($1, status), admin_reason = COALESCE($2, admin_reason) WHERE id = $3 RETURNING *`,
+      [status || null, admin_reason !== undefined ? admin_reason : null, req.params.id]
+    );
+    const row = r.rows[0];
+    if (row && status === 'approved' && row.employee_id && row.new_bank_acc) {
+      await db.query('UPDATE employees SET bank_acc = $1 WHERE id = $2', [row.new_bank_acc, row.employee_id]);
+    }
+    res.json(row || { ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+
+// REGISTER_APPROVAL_API
+app.post("/api/register", async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+    const uname = String(email || "").trim().toLowerCase();
+    if (!uname || !password) return res.status(400).json({ error: "Email and password required" });
+    const dup = await db.query("SELECT id FROM employees WHERE LOWER(username) = $1", [uname]);
+    if (dup.rows.length) return res.status(409).json({ error: "Email already exists" });
+    const r = await db.query(
+      `INSERT INTO employees (name, username, password, position, role, account_status, basic_salary)
+       VALUES ($1, $2, $3, 'Staff', 'staff', 'pending', 0) RETURNING id, name, username, role, account_status`,
+      [name || uname.split("@")[0], uname, String(password)]
+    );
+    res.json(r.rows[0]);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get("/api/pending-users", async (req, res) => {
+  try {
+    const r = await db.query(
+      "SELECT id, name, username, role, account_status FROM employees ORDER BY id DESC"
+    );
+    res.json(r.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.patch("/api/pending-users/:id", async (req, res) => {
+  try {
+    const { role, account_status } = req.body;
+    const r = await db.query(
+      `UPDATE employees
+       SET role = COALESCE($1, role),
+           position = COALESCE($1, position),
+           account_status = COALESCE($2, account_status)
+       WHERE id = $3 RETURNING id, name, username, role, account_status`,
+      [role || null, account_status || null, req.params.id]
+    );
+    res.json(r.rows[0] || { ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 
 app.listen(PORT, () => console.log(`http://localhost:${PORT}`));

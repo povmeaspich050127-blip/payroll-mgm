@@ -19,8 +19,8 @@ body{
   color:var(--text);
 }
 [hidden]{display:none!important}
-.card{width:100%;max-width:430px;background:rgba(19,28,49,.95);border:1px solid var(--line);border-radius:20px;padding:30px 28px;box-shadow:var(--shadow)}
-.card.wide{max-width:960px}
+.card{width:100%;max-width:440px;background:rgba(19,28,49,.95);border:1px solid var(--line);border-radius:20px;padding:30px 28px;box-shadow:var(--shadow)}
+.card.wide{max-width:980px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
 .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#6366f1 0%,#3b82f6 100%);color:#fff;display:grid;place-items:center;font-size:19px;font-weight:800}
 .brand-row{display:flex;align-items:center;gap:10px}
@@ -55,6 +55,19 @@ th{font-size:11.5px;text-transform:uppercase;color:var(--muted);background:#1621
 .badge.role{background:var(--brand-soft);color:#a5b4fc}
 .pw-cell{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
+.otp-box{padding:10px;border-radius:10px;background:rgba(99,102,241,.14);border:1px solid var(--brand);margin-top:10px;font-size:13px;text-align:center}
+</style>
+<style id="pfRoleGridFix">
+  .roles[data-group="login"], .roles[data-group="register"] {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px !important;
+  }
+  .roles[data-group="login"] button, .roles[data-group="register"] button {
+    padding: 8px 4px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+  }
 </style>
 </head>
 <body>
@@ -66,13 +79,15 @@ th{font-size:11.5px;text-transform:uppercase;color:var(--muted);background:#1621
       <button type="button" class="btn-sm" id="logoutBtn" hidden>Sign out</button>
     </div>
   </div>
+
   <form id="loginView">
     <h1>Sign in</h1>
     <p class="sub">Choose your role and enter your account details.</p>
     <div class="roles" data-group="login">
       <button type="button" data-role="admin" class="active">Admin</button>
       <button type="button" data-role="staff">Staff</button>
-      <button type="button" data-role="customer">Customer</button>
+      <button type="button" data-role="hr" class="role-btn">HR</button>
+        <button type="button" data-role="account" class="role-btn">Account</button>
     </div>
     <label>Email</label><input name="email" type="email" placeholder="name@example.com" required>
     <label>Password</label><input name="password" type="password" placeholder="••••••••" required>
@@ -84,18 +99,17 @@ th{font-size:11.5px;text-transform:uppercase;color:var(--muted);background:#1621
     <div class="msg" id="loginMsg"></div>
     <div class="foot">Don't have an account? <button type="button" class="link" id="goRegister">Register</button></div>
     <div class="hint">
-      <b>Demo Admin:</b> <code>admin@payflow.local</code> / <code>123456</code><br>
-      <b>Demo Staff:</b> <code>staff@payflow.local</code> / <code>123456</code><br>
-      <b>Demo Customer:</b> <code>customer@payflow.local</code> / <code>123456</code>
     </div>
   </form>
+
   <form id="registerView" hidden>
-    <h1>Create account</h1>
+    <h1>Sign Up / Register</h1>
     <p class="sub">New accounts start as Pending until approved by Admin.</p>
     <div class="roles" data-group="register">
       <button type="button" data-role="admin" class="active">Admin</button>
       <button type="button" data-role="staff">Staff</button>
-      <button type="button" data-role="customer">Customer</button>
+      <button type="button" onclick="selectRole('hr')" data-role="hr">HR</button>
+        <button type="button" onclick="selectRole('account')" data-role="account">Account</button>
     </div>
     <label>Full name</label><input name="name" required>
     <label>Email</label><input name="email" type="email" required>
@@ -105,16 +119,28 @@ th{font-size:11.5px;text-transform:uppercase;color:var(--muted);background:#1621
     <div class="msg" id="regMsg"></div>
     <div class="foot">Already have an account? <button type="button" class="link" id="backLogin1">Sign in</button></div>
   </form>
+
   <form id="forgotView" hidden>
-    <h1>Reset password</h1>
-    <p class="sub">Enter your email and set a new password.</p>
-    <label>Email</label><input name="email" type="email" required>
-    <label>New password</label><input name="password" type="password" minlength="6" required>
-    <label>Confirm password</label><input name="confirm" type="password" minlength="6" required>
-    <button class="btn" type="submit">Reset password</button>
+    <h1>Forgot Password — Step 1</h1>
+    <p class="sub">Enter your registered email to request an OTP reset token.</p>
+    <label>Registered Email</label><input name="email" type="email" required>
+    <button class="btn" type="submit">Request OTP</button>
     <div class="msg" id="forgotMsg"></div>
     <div class="foot"><button type="button" class="link" id="backLogin2">← Back to Sign in</button></div>
   </form>
+
+  <form id="otpView" hidden>
+    <h1>Verify OTP &amp; Reset Password</h1>
+    <p class="sub">Enter the 6-digit OTP and set a new password.</p>
+    <div class="otp-box" id="otpDisplay"></div>
+    <label>OTP Token</label><input name="otp" type="text" maxlength="6" placeholder="123456" required>
+    <label>New password</label><input name="password" type="password" minlength="6" required>
+    <label>Confirm password</label><input name="confirm" type="password" minlength="6" required>
+    <button class="btn" type="submit">Verify OTP &amp; Save Password</button>
+    <div class="msg" id="otpMsg"></div>
+    <div class="foot"><button type="button" class="link" id="backLogin3">← Back to Sign in</button></div>
+  </form>
+
   <section id="adminView" hidden>
     <div class="row-between" style="margin:0">
       <div><h1>Admin — User Management</h1><p class="sub" style="margin:4px 0 0">Approve pending users, view passwords, and reset passwords.</p></div>
@@ -127,9 +153,10 @@ th{font-size:11.5px;text-transform:uppercase;color:var(--muted);background:#1621
     <div class="wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Password</th><th>Actions</th></tr></thead><tbody id="userRows"></tbody></table></div>
   </section>
 </div>
+
 <script>
 const $ = id => document.getElementById(id);
-let loginRole = 'admin', regRole = 'admin', showPasswords = false;
+let loginRole = 'admin', regRole = 'admin', showPasswords = false, resetEmail = '', resetOtp = '';
 const defaultUsers = [
   { name:'Admin User', email:'admin@payflow.local', password:'123456', role:'admin', status:'active' },
   { name:'Staff User', email:'staff@payflow.local', password:'123456', role:'staff', status:'pending' },
@@ -139,8 +166,8 @@ const getUsers = () => { try { const u = JSON.parse(localStorage.getItem('pf_use
 const saveUsers = u => localStorage.setItem('pf_users', JSON.stringify(u));
 const setMsg = (id, text, ok = false) => { $(id).textContent = text; $(id).className = 'msg ' + (ok ? 'ok' : 'err'); };
 function show(viewId) {
-  ['loginView','registerView','forgotView','adminView'].forEach(id => $(id).hidden = id !== viewId);
-  ['loginMsg','regMsg','forgotMsg','adminMsg'].forEach(id => { $(id).textContent = ''; $(id).className = 'msg'; });
+  ['loginView','registerView','forgotView','otpView','adminView'].forEach(id => $(id).hidden = id !== viewId);
+  ['loginMsg','regMsg','forgotMsg','otpMsg','adminMsg'].forEach(id => { $(id).textContent = ''; $(id).className = 'msg'; });
   $('shell').classList.toggle('wide', viewId === 'adminView');
   $('logoutBtn').hidden = viewId !== 'adminView';
   if (viewId === 'adminView') renderUsers();
@@ -149,15 +176,16 @@ $('goRegister').onclick = () => show('registerView');
 $('goForgot').onclick = () => show('forgotView');
 $('backLogin1').onclick = () => show('loginView');
 $('backLogin2').onclick = () => show('loginView');
-$('logoutBtn').onclick = () => { localStorage.removeItem('pf_session'); show('loginView'); };
-$('goPayrollBtn').onclick = () => { window.location.href = '/'; };
-$('togglePwBtn').onclick = () => { showPasswords = !showPasswords; $('togglePwBtn').textContent = showPasswords ? 'Hide passwords' : 'Show passwords'; renderUsers(); };
-document.querySelectorAll('.roles[data-group="login"] button').forEach(b => b.onclick = () => {
+$('backLogin3').onclick = () => show('loginView');
+$('logoutBtn').onclick = async () => { localStorage.removeItem('pf_session'); show('loginView'); };
+$('goPayrollBtn').onclick = async () => { window.location.href = '/'; };
+$('togglePwBtn').onclick = async () => { showPasswords = !showPasswords; $('togglePwBtn').textContent = showPasswords ? 'Hide passwords' : 'Show passwords'; renderUsers(); };
+document.querySelectorAll('.roles[data-group="login"] button').forEach(b => b.onclick = async () => {
   loginRole = b.dataset.role;
   document.querySelectorAll('.roles[data-group="login"] button').forEach(x => x.classList.toggle('active', x === b));
   $('loginRoleHint').textContent = 'Role: ' + loginRole.toUpperCase();
 });
-document.querySelectorAll('.roles[data-group="register"] button').forEach(b => b.onclick = () => {
+document.querySelectorAll('.roles[data-group="register"] button').forEach(b => b.onclick = async () => {
   regRole = b.dataset.role;
   document.querySelectorAll('.roles[data-group="register"] button').forEach(x => x.classList.toggle('active', x === b));
 });
@@ -173,11 +201,11 @@ function renderUsers() {
     const act = tr.insertCell(); act.className = 'actions';
     if (st === 'pending') {
       const a = document.createElement('button'); a.className = 'btn-sm primary'; a.textContent = 'Approve';
-      a.onclick = () => { const l = getUsers(); l[i].status = 'active'; saveUsers(l); setMsg('adminMsg', 'Approved ' + u.email, true); renderUsers(); };
+      a.onclick = async () => { const l = getUsers(); l[i].status = 'active'; saveUsers(l); setMsg('adminMsg', 'Approved ' + u.email, true); renderUsers(); };
       act.appendChild(a);
     }
     const c = document.createElement('button'); c.className = 'btn-sm'; c.textContent = 'Reset PW';
-    c.onclick = () => {
+    c.onclick = async () => {
       const np = prompt('New password for ' + u.email, u.password); if (np === null) return;
       if (np.length < 6) return setMsg('adminMsg', 'Min 6 characters');
       const l = getUsers(); l[i].password = np; saveUsers(l); setMsg('adminMsg', 'Updated ' + u.email, true); renderUsers();
@@ -185,29 +213,622 @@ function renderUsers() {
     act.appendChild(c);
   });
 }
-$('loginView').onsubmit = e => {
+$('loginView').onsubmit = async e => {
   e.preventDefault();
   const email = e.target.email.value.trim().toLowerCase(), password = e.target.password.value;
   const user = getUsers().find(u => u.email.toLowerCase() === email && u.role === loginRole && u.password === password);
+  if (!user) {
+    try {
+      const emps = await fetch('/api/employees').then(r => r.json());
+      const uEmail = String(email || '').trim().toLowerCase();
+      const uPass = String(password || '').trim();
+      const uRole = String(selectedRole || role || '').trim().toLowerCase();
+      const emp = (emps || []).find(e =>
+        String(e.username || '').trim().toLowerCase() === uEmail &&
+        String(e.password || '').trim() === uPass
+      );
+      if (emp) {
+        const st = String(emp.account_status || 'pending_admin').toLowerCase();
+        if (st === 'rejected' || st === 'reject') {
+          return setMsg('loginMsg', 'គណនីនេះត្រូវបាន Admin បដិសេធ (Rejected) — មិនអាច Log in បានទេ!');
+        }
+        if (st !== 'active' && st !== 'approved' && st !== 'accept' && st !== 'accepted') {
+          return setMsg('loginMsg', 'គណនីកំពុងរង់ចាំ Admin យល់ព្រម (Pending Approval)!');
+        }
+        const empRole = String(emp.role || 'staff').toLowerCase();
+        if (uRole && empRole !== uRole && !(uRole === 'customer' && empRole === 'staff')) {
+          return setMsg('loginMsg', 'Role មិនត្រឹមត្រូវ! គណនីនេះជា ' + empRole.toUpperCase());
+        }
+        user = {
+          id: emp.id,
+          name: emp.name,
+          email: emp.username,
+          password: emp.password,
+          role: empRole,
+          employee_id: emp.id
+        };
+      }
+    } catch (e) {
+      console.error('Employee login fetch error:', e);
+    }
+  }
   if (!user) return setMsg('loginMsg', 'Invalid email, password, or role.');
   if (user.status === 'pending') return setMsg('loginMsg', 'Pending Admin approval.');
   localStorage.setItem('pf_session', JSON.stringify(user));
   if (user.role === 'admin') show('adminView'); else window.location.href = '/';
 };
-$('registerView').onsubmit = e => {
+$('registerView').onsubmit = async e => {
   e.preventDefault();
   if (e.target.password.value !== e.target.confirm.value) return setMsg('regMsg', 'Passwords do not match.');
   const users = getUsers();
   users.push({ name: e.target.name.value.trim(), email: e.target.email.value.trim().toLowerCase(), password: e.target.password.value, role: regRole, status: 'pending' });
   saveUsers(users); setMsg('regMsg', 'Created! Status: PENDING.', true); e.target.reset(); setTimeout(() => show('loginView'), 900);
 };
-$('forgotView').onsubmit = e => {
+$('forgotView').onsubmit = async e => {
   e.preventDefault();
-  if (e.target.password.value !== e.target.confirm.value) return setMsg('forgotMsg', 'Passwords do not match.');
-  const users = getUsers(), idx = users.findIndex(u => u.email.toLowerCase() === e.target.email.value.trim().toLowerCase());
-  if (idx === -1) return setMsg('forgotMsg', 'Email not found.');
-  users[idx].password = e.target.password.value; saveUsers(users); setMsg('forgotMsg', 'Password reset!', true); e.target.reset(); setTimeout(() => show('loginView'), 900);
+  const email = e.target.email.value.trim().toLowerCase();
+  if (!getUsers().some(u => u.email.toLowerCase() === email)) return setMsg('forgotMsg', 'Email not found.');
+  resetEmail = email;
+  resetOtp = String(Math.floor(100000 + Math.random() * 900000));
+  $('otpDisplay').innerHTML = `Demo OTP for <b>${email}</b>: <b style="font-size:16px;letter-spacing:2px">${resetOtp}</b>`;
+  show('otpView');
+};
+$('otpView').onsubmit = async e => {
+  e.preventDefault();
+  if (e.target.otp.value.trim() !== resetOtp) return setMsg('otpMsg', 'Invalid OTP token.');
+  if (e.target.password.value !== e.target.confirm.value) return setMsg('otpMsg', 'Passwords do not match.');
+  const users = getUsers(), idx = users.findIndex(u => u.email.toLowerCase() === resetEmail);
+  if (idx === -1) return setMsg('otpMsg', 'Account not found.');
+  users[idx].password = e.target.password.value; saveUsers(users);
+  setMsg('otpMsg', 'Password updated! Redirecting to Login...', true);
+  e.target.reset(); setTimeout(() => show('loginView'), 900);
 };
 </script>
+
+<script>
+(function persistAuthRole() {
+  var KEY = 'payflow_auth_selected_role';
+
+  function getRoleBtns() {
+    return Array.from(document.querySelectorAll('button')).filter(function (b) {
+      var t = (b.textContent || '').trim().toLowerCase();
+      return t === 'admin' || t === 'hr' || t === 'account' || t === 'accounting' || t === 'staff';
+    });
+  }
+
+  function applyRoleUI(roleName) {
+    roleName = String(roleName || '').toLowerCase();
+    var btns = getRoleBtns();
+    var targetBtn = btns.find(function (b) {
+      var r = (b.getAttribute('data-role') || b.textContent || '').trim().toLowerCase();
+      return r === roleName || (roleName === 'account' && r === 'accounting');
+    });
+    if (targetBtn) {
+      targetBtn.click();
+    }
+  }
+
+  // ចាប់ពេលអ្នកចុចប្តូរ Role
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var t = (b.getAttribute('data-role') || b.textContent || '').trim().toLowerCase();
+    if (t === 'admin' || t === 'hr' || t === 'account' || t === 'accounting' || t === 'staff') {
+      localStorage.setItem(KEY, t === 'accounting' ? 'account' : t);
+    }
+  }, true);
+
+  // ពេល Refresh ទំព័ររួច ចុចត្រឡប់ទៅ Role ចាស់វិញដោយស្វ័យប្រវត្តិ
+  window.addEventListener('DOMContentLoaded', function () {
+    // លុបប៊ូតុង Customer បើនៅសល់
+    document.querySelectorAll('button').forEach(function (b) {
+      if ((b.textContent || '').trim().toLowerCase() === 'customer') b.remove();
+    });
+    var saved = localStorage.getItem(KEY);
+    if (saved) {
+      setTimeout(function () { applyRoleUI(saved); }, 50);
+    }
+  });
+})();
+</script>
+
+
+
+
+
+
+<script>
+(function syncEmployeesToAdminUserTable() {
+  var showAllPw = false;
+  var currentResetEmp = null;
+
+  function ensureResetModal() {
+    if (document.getElementById('pfResetModal')) return;
+    var overlay = document.createElement('div');
+    overlay.id = 'pfResetModal';
+    overlay.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(2,6,23,0.75);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:16px;';
+    overlay.innerHTML =
+      '<div style="width:100%;max-width:380px;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.6);color:#f8fafc;font-family:inherit;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+          '<h3 style="margin:0;font-size:16px;font-weight:600;color:#f8fafc;">🔑 កែប្រែ Password</h3>' +
+          '<button type="button" id="pfModalClose" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;line-height:1;">&times;</button>' +
+        '</div>' +
+        '<p id="pfModalSub" style="margin:0 0 12px;font-size:13px;color:#94a3b8;"></p>' +
+        '<div style="position:relative;margin-bottom:14px;">' +
+          '<input type="password" id="pfModalInput" placeholder="បញ្ចូល Password ថ្មី..." style="width:100%;padding:10px 40px 10px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:14px;box-sizing:border-box;outline:none;">' +
+          '<button type="button" id="pfModalEye" title="Show/Hide" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:15px;">👁</button>' +
+        '</div>' +
+        '<div id="pfModalErr" style="display:none;margin-bottom:10px;font-size:12px;color:#f87171;"></div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+          '<button type="button" id="pfModalCancel" style="padding:8px 14px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:13px;cursor:pointer;">បោះបង់ (Cancel)</button>' +
+          '<button type="button" id="pfModalSave" style="padding:8px 16px;border-radius:8px;border:none;background:#6366f1;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">រក្សាទុក (OK)</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    function closeModal() {
+      overlay.style.display = 'none';
+      currentResetEmp = null;
+      document.getElementById('pfModalErr').style.display = 'none';
+    }
+
+    document.getElementById('pfModalClose').onclick = closeModal;
+    document.getElementById('pfModalCancel').onclick = closeModal;
+    overlay.onclick = function (e) {
+      if (e.target === overlay) closeModal();
+    };
+
+    document.getElementById('pfModalEye').onclick = function () {
+      var inp = document.getElementById('pfModalInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+
+    document.getElementById('pfModalInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('pfModalSave').click();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    document.getElementById('pfModalSave').onclick = async function () {
+      if (!currentResetEmp) return;
+      var inp = document.getElementById('pfModalInput');
+      var errEl = document.getElementById('pfModalErr');
+      var np = (inp.value || '').trim();
+      if (!np) {
+        errEl.textContent = 'សូមបញ្ចូល Password ថ្មីជាមុនសិន!';
+        errEl.style.display = 'block';
+        return;
+      }
+      var btn = document.getElementById('pfModalSave');
+      btn.disabled = true;
+      btn.textContent = 'កំពុងរក្សាទុក...';
+      try {
+        var r = await fetch('/api/employees/' + currentResetEmp.id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: np })
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var savedName = currentResetEmp.name;
+        closeModal();
+        var msgEl = document.getElementById('adminMsg');
+        if (msgEl) {
+          msgEl.textContent = '✅ បានប្តូរ Password សម្រាប់ ' + savedName + ' រួចរាល់!';
+          msgEl.className = 'msg ok';
+          msgEl.style.color = '#34d399';
+        }
+        await loadDbUsersIntoTable();
+      } catch (e) {
+        errEl.textContent = 'មានបញ្ហា៖ ' + e.message;
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'រក្សាទុក (OK)';
+      }
+    };
+  }
+
+  window.adminResetEmpPw = function (empId, name, currentPw) {
+    ensureResetModal();
+    currentResetEmp = { id: empId, name: name };
+    document.getElementById('pfModalSub').textContent = 'គណនី៖ ' + name;
+    var inp = document.getElementById('pfModalInput');
+    inp.type = 'password';
+    inp.value = currentPw || '';
+    document.getElementById('pfModalErr').style.display = 'none';
+    document.getElementById('pfResetModal').style.display = 'flex';
+    setTimeout(function () { inp.focus(); inp.select(); }, 50);
+  };
+
+  window.adminSetEmpStatus = async function (empId, status) {
+    try {
+      await fetch('/api/employees/' + empId, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account_status: status })
+      });
+      await loadDbUsersIntoTable();
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  };
+
+  function roleBadge(r) {
+    r = String(r || 'staff').toLowerCase();
+    if (r === 'admin') return '<span style="background:rgba(99,102,241,0.25);color:#818cf8;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Admin</span>';
+    if (r === 'hr') return '<span style="background:rgba(236,72,153,0.25);color:#f472b6;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">HR</span>';
+    if (r === 'account' || r === 'accounting') return '<span style="background:rgba(245,158,11,0.25);color:#fbbf24;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Account</span>';
+    return '<span style="background:rgba(59,130,246,0.25);color:#60a5fa;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Staff</span>';
+  }
+
+  function statusBadge(st) {
+    st = String(st || 'pending_admin').toLowerCase();
+    if (st === 'active' || st === 'approved' || st === 'accept' || st === 'accepted') {
+      return '<span style="background:rgba(16,185,129,0.2);color:#34d399;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Active</span>';
+    }
+    if (st === 'rejected' || st === 'reject') {
+      return '<span style="background:rgba(239,68,68,0.2);color:#f87171;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Rejected</span>';
+    }
+    return '<span style="background:rgba(245,158,11,0.2);color:#fbbf24;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Pending</span>';
+  }
+
+  async function loadDbUsersIntoTable() {
+    var tbody = document.getElementById('userRows');
+    if (!tbody) return;
+
+    tbody.querySelectorAll('tr').forEach(function (tr) {
+      if ((tr.innerText || '').toLowerCase().indexOf('customer@payflow.local') !== -1) {
+        tr.style.display = 'none';
+      }
+    });
+
+    try {
+      var res = await fetch('/api/employees');
+      if (!res.ok) return;
+      var emps = await res.json();
+      if (!Array.isArray(emps)) return;
+
+      tbody.querySelectorAll('tr[data-from-db="1"]').forEach(function (tr) { tr.remove(); });
+
+      emps.forEach(function (e) {
+        var tr = document.createElement('tr');
+        tr.setAttribute('data-from-db', '1');
+        var pwText = e.password ? (showAllPw ? e.password : '••••••') : '-';
+        var st = String(e.account_status || 'pending_admin').toLowerCase();
+        var isPending = (st !== 'active' && st !== 'approved' && st !== 'accept' && st !== 'accepted' && st !== 'rejected' && st !== 'reject');
+
+        var tdName = document.createElement('td');
+        tdName.textContent = e.name || '-';
+
+        var tdEmail = document.createElement('td');
+        tdEmail.textContent = e.username || '-';
+
+        var tdRole = document.createElement('td');
+        tdRole.innerHTML = roleBadge(e.role);
+
+        var tdStatus = document.createElement('td');
+        tdStatus.innerHTML = statusBadge(e.account_status);
+
+        var tdPw = document.createElement('td');
+        tdPw.style.fontFamily = 'monospace';
+        tdPw.className = 'pw-cell';
+        tdPw.textContent = pwText;
+
+        var tdAct = document.createElement('td');
+        tdAct.className = 'actions';
+
+        if (isPending) {
+          var btnApp = document.createElement('button');
+          btnApp.type = 'button';
+          btnApp.className = 'btn-sm primary';
+          btnApp.textContent = 'Approve';
+          btnApp.onclick = function () { window.adminSetEmpStatus(e.id, 'active'); };
+          tdAct.appendChild(btnApp);
+
+          var btnRej = document.createElement('button');
+          btnRej.type = 'button';
+          btnRej.className = 'btn-sm';
+          btnRej.style.background = '#ef4444';
+          btnRej.style.color = '#fff';
+          btnRej.textContent = 'Reject';
+          btnRej.onclick = function () { window.adminSetEmpStatus(e.id, 'rejected'); };
+          tdAct.appendChild(btnRej);
+        }
+
+        var btnPw = document.createElement('button');
+        btnPw.type = 'button';
+        btnPw.className = 'btn-sm';
+        btnPw.textContent = 'Reset PW';
+        btnPw.onclick = function () { window.adminResetEmpPw(e.id, e.name || '-', e.password || ''); };
+        tdAct.appendChild(btnPw);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdEmail);
+        tr.appendChild(tdRole);
+        tr.appendChild(tdStatus);
+        tr.appendChild(tdPw);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+    } catch (err) {
+      console.error('Failed to load DB employees:', err);
+    }
+  }
+
+  var toggleBtn = document.getElementById('togglePwBtn');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', function () {
+      showAllPw = !showAllPw;
+      setTimeout(loadDbUsersIntoTable, 50);
+    });
+  }
+
+  setInterval(function () {
+    var tbody = document.getElementById('userRows');
+    if (tbody && !tbody.querySelector('tr[data-from-db="1"]')) {
+      loadDbUsersIntoTable();
+    }
+  }, 1000);
+  setTimeout(loadDbUsersIntoTable, 250);
+})();
+</script>
+<script>
+(function keepAdminViewOnRefresh() {
+  function restoreSessionView() {
+    try {
+      var raw = localStorage.getItem('pf_session');
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (s && String(s.role || '').toLowerCase() === 'admin') {
+        var adminView = document.getElementById('adminView');
+        var loginView = document.getElementById('loginView');
+        var regView = document.getElementById('registerView');
+        var forgotView = document.getElementById('forgotView');
+        var otpView = document.getElementById('otpView');
+        if (typeof show === 'function') {
+          show('adminView');
+        } else {
+          [loginView, regView, forgotView, otpView].forEach(function (el) { if (el) el.hidden = true; });
+          if (adminView) adminView.hidden = false;
+        }
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    setTimeout(restoreSessionView, 30);
+  });
+})();
+</script>
+<script>
+(function pfMasterLoginFix() {
+  function goToPayrollOrAdmin(user) {
+    localStorage.setItem('pf_session', JSON.stringify(user));
+    var r = String(user.role || 'staff').toLowerCase();
+    // ចូលផ្ទាល់ទៅ Payroll Dashboard (/) ទាំង Admin, HR, Account, Staff
+    window.location.href = '/';
+  }
+
+  // Override Sign out ឱ្យត្រឡប់មក Sign in form ភ្លាមៗ
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'logoutBtn' || (b.textContent || '').trim().toLowerCase() === 'sign out') {
+      localStorage.removeItem('pf_session');
+      if (typeof show === 'function') {
+        show('loginView');
+      } else {
+        document.querySelectorAll('section, form').forEach(function (el) {
+          if (el.id === 'loginView') el.hidden = false;
+          else if (el.id && el.id.endsWith('View')) el.hidden = true;
+        });
+      }
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  // Intercept login submit មុនកូដចាស់ (capture: true) ដើម្បីឆែកពី PostgreSQL /api/employees ផ្ទាល់
+  document.addEventListener('submit', async function (e) {
+    var form = e.target;
+    if (!form || (form.id !== 'loginView' && !form.querySelector('#loginMsg'))) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var emailInp = form.querySelector('input[name="email"], input[type="email"], input[type="text"]');
+    var passInp = form.querySelector('input[name="password"], input[type="password"]');
+    var msgEl = document.getElementById('loginMsg');
+    var setM = function (txt, ok) {
+      if (!msgEl) return;
+      msgEl.textContent = txt;
+      msgEl.className = 'msg' + (ok ? ' ok' : '');
+      msgEl.style.color = ok ? '#34d399' : '#f87171';
+    };
+
+    var email = (emailInp ? emailInp.value : '').trim();
+    var password = (passInp ? passInp.value : '').trim();
+    var activeBtn = document.querySelector('.roles[data-group="login"] button.active');
+    var role = activeBtn ? String(activeBtn.dataset.role || activeBtn.textContent || '').trim().toLowerCase() : 'staff';
+    if (role === 'accounting') role = 'account';
+
+    if (!email || !password) {
+      setM('សូមបញ្ចូល Email និង Password!');
+      return;
+    }
+
+    setM('កំពុងពិនិត្យគណនី...', true);
+
+    // 1. ឆែកពី PostgreSQL /api/employees មុនគេ
+    try {
+      var res = await fetch('/api/employees');
+      if (res.ok) {
+        var emps = await res.json();
+        var emp = (emps || []).find(function (x) {
+          return String(x.username || '').trim().toLowerCase() === email.toLowerCase() &&
+                 String(x.password || '').trim() === password;
+        });
+        if (emp) {
+          var st = String(emp.account_status || 'pending_admin').toLowerCase();
+          if (st === 'rejected' || st === 'reject') {
+            setM('គណនីនេះត្រូវបាន Admin បដិសេធ (Rejected) — មិនអាច Log in បានទេ!');
+            return;
+          }
+          if (st !== 'active' && st !== 'approved' && st !== 'accept' && st !== 'accepted') {
+            setM('គណនីកំពុងរង់ចាំ Admin យល់ព្រម (Pending Approval)!');
+            return;
+          }
+          var empRole = String(emp.role || 'staff').toLowerCase();
+          if (empRole !== role) {
+            setM('Role មិនត្រឹមត្រូវ! គណនីនេះជា ' + empRole.toUpperCase());
+            return;
+          }
+          setM('✅ ចូលប្រព័ន្ធជោគជ័យ!', true);
+          goToPayrollOrAdmin({
+            id: emp.id,
+            name: emp.name,
+            email: emp.username,
+            role: empRole,
+            status: 'active',
+            employee_id: emp.id
+          });
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('API login error:', err);
+    }
+
+    // 2. Fallback ឆែក Demo / localStorage users (Admin, Staff)
+    try {
+      var users = (typeof getUsers === 'function') ? getUsers() : JSON.parse(localStorage.getItem('pf_users') || '[]');
+      var u = (users || []).find(function (x) {
+        return String(x.email || '').trim().toLowerCase() === email.toLowerCase() &&
+               String(x.password || '').trim() === password &&
+               String(x.role || '').trim().toLowerCase() === role;
+      });
+      if (u) {
+        if (String(u.status || 'active').toLowerCase() === 'pending') {
+          setM('Account pending Admin approval.');
+          return;
+        }
+        setM('✅ ចូលប្រព័ន្ធជោគជ័យ!', true);
+        goToPayrollOrAdmin(u);
+        return;
+      }
+    } catch (err) {}
+
+    setM('Invalid email, password, or role.');
+  }, true);
+})();
+</script>
+
+<script>
+document.addEventListener("submit", async function(e) {
+  const form = e.target;
+  if (!form || !form.closest("#registerView, #regView, [id*=reg]")) return;
+  const emailEl = form.querySelector("input[type=email], input[name=email], input[id*=email], input[id*=user]");
+  const passEl = form.querySelector("input[type=password]");
+  const nameEl = form.querySelector("input[name=name], input[id*=name]");
+  if (!emailEl || !passEl) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const payload = {
+    name: nameEl ? nameEl.value.trim() : "",
+    email: emailEl.value.trim(),
+    password: passEl.value
+  };
+  try {
+    const r = await fetch("/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    const msgEl = form.querySelector("#regMsg, .msg") || document.getElementById("regMsg");
+    if (!r.ok) {
+      if (msgEl) { msgEl.textContent = d.error || "Register failed"; msgEl.style.color = "#f87171"; }
+      else alert(d.error || "Register failed");
+      return;
+    }
+    if (msgEl) { msgEl.textContent = "✅ បានចុះឈ្មោះ! រង់ចាំ Admin អនុម័ត (Pending)"; msgEl.style.color = "#34d399"; }
+    else alert("✅ បានចុះឈ្មោះ! រង់ចាំ Admin អនុម័ត (Pending)");
+    form.reset();
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}, true);
+</script>
+
+
+<script>
+// STRICT_ROLE_LOGIN_CHECK
+document.addEventListener("submit", async function(e) {
+  const form = e.target;
+  if (!form || !form.closest("#loginView")) return;
+  const emailEl = form.querySelector("input[type=email], input[name=email], input[id*=email], input[id*=user]");
+  const passEl = form.querySelector("input[type=password]");
+  if (!emailEl || !passEl) return;
+
+  const email = emailEl.value.trim().toLowerCase();
+  const password = passEl.value;
+  if (!email || !password) return;
+
+  e.preventDefault();
+  e.stopImmediatePropagation();
+
+  // Read currently selected role tab on Sign in page
+  const activeRoleBtn = document.querySelector("#loginView .role-tabs button.active, #loginView [data-role].active, .tab.active");
+  let selectedRole = activeRoleBtn ? (activeRoleBtn.getAttribute("data-role") || activeRoleBtn.textContent.trim().toLowerCase()) : "";
+  if (selectedRole === "accounting") selectedRole = "account";
+
+  try {
+    const emps = await fetch("/api/employees").then(r => r.json());
+    const user = (Array.isArray(emps) ? emps : []).find(u =>
+      String(u.username || "").trim().toLowerCase() === email &&
+      String(u.password || "") === String(password)
+    );
+
+    if (!user) {
+      alert("❌ Email ឬ Password មិនត្រឹមត្រូវទេ!");
+      return;
+    }
+
+    const status = String(user.account_status || "approved").toLowerCase();
+    if (status === "pending") {
+      alert("⏳ គណនីនេះកំពុងរង់ចាំ Admin អនុម័ត (Pending)!");
+      return;
+    }
+    if (status === "rejected") {
+      alert("✕ គណនីនេះត្រូវបាន Admin បដិសេធ (Rejected)!");
+      return;
+    }
+
+    let dbRole = String(user.role || "staff").toLowerCase();
+    if (dbRole === "accounting") dbRole = "account";
+
+    if (selectedRole && dbRole !== selectedRole) {
+      alert("🚫 គណនីនេះត្រូវបានកំណត់សិទ្ធិជា «" + dbRole.toUpperCase() + "» ប៉ុណ្ណោះ! សូមចុចជ្រើសរើសផ្ទាំង " + dbRole.toUpperCase() + " ដើម្បី Log in។");
+      return;
+    }
+
+    const session = {
+      id: user.id,
+      employee_id: user.id,
+      name: user.name,
+      email: user.username,
+      role: dbRole
+    };
+    localStorage.setItem("pf_session", JSON.stringify(session));
+    window.location.href = "/";
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}, true);
+</script>
+
 </body>
 </html>

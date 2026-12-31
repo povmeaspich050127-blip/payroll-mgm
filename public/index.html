@@ -1,516 +1,994 @@
 <!doctype html>
-<html lang="en">
+<html lang="km">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PayFlow — Payroll Management</title>
+<title>PayFlow — ប្រព័ន្ធគ្រប់គ្រងប្រាក់បៀវត្ស</title>
 <style>
 :root{
-  --bg:#0b1120;
-  --card:#131c31;
-  --card-hover:#18233d;
-  --text:#f1f5f9;
-  --muted:#94a3b8;
-  --line:#1f2d47;
-  --brand:#6366f1;
-  --brand-soft:rgba(99,102,241,.14);
-  --success:#10b981;
-  --success-soft:rgba(16,185,129,.14);
-  --warn:#f59e0b;
-  --warn-soft:rgba(245,158,11,.15);
-  --danger:#ef4444;
-  --shadow:0 12px 32px rgba(0,0,0,.35);
+  --bg:#0b1120;--panel:#131c31;--panel2:#0f172a;--text:#f1f5f9;--muted:#94a3b8;
+  --line:#1f2d47;--brand:#6366f1;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;
 }
 *{box-sizing:border-box}
-html,body{height:100%}
-body{
-  margin:0;
-  font:14.5px/1.55 "Inter","Kantumruy Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  background:radial-gradient(circle at 15% 0%, #172554 0%, #0b1120 42%), var(--bg);
-  color:var(--text);
-  -webkit-font-smoothing:antialiased;
-}
+body{margin:0;background:radial-gradient(circle at 10% 0%,#172554 0%,#0b1120 42%);color:var(--text);font:14px/1.5 "Inter","Kantumruy Pro",system-ui,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;background:rgba(15,23,42,.92);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#3b82f6);display:grid;place-items:center;color:#fff;font-weight:800}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input,textarea{background:#0d1526;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand)}
+.btn{border:0;border-radius:9px;padding:8px 14px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer;font:inherit;white-space:nowrap}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.ok{background:var(--ok)}.btn.warn{background:var(--warn);color:#111}.btn.err{background:var(--err)}
+.btn.ghost{background:#18233d;border:1px solid var(--line)}
+.tabs{display:flex;gap:6px;padding:14px 22px 0;flex-wrap:wrap}
+.tab{background:#131c31;border:1px solid var(--line);color:var(--muted);padding:9px 14px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600}
+.tab.active{background:var(--brand);border-color:var(--brand);color:#fff}
+main{padding:18px 22px;max-width:1400px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi small{color:var(--muted);display:block}.kpi b{font-size:20px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{padding:10px 11px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+th{background:#16213a;color:var(--muted);font-size:11.5px;text-transform:uppercase}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600}
+.b-pending_admin,.b-sent_to_account{background:rgba(245,158,11,.18);color:#fcd34d}
+.b-approved,.b-checked_by_account,.b-paid{background:rgba(16,185,129,.18);color:#6ee7b7}
+.b-rejected{background:rgba(239,68,68,.18);color:#fca5a5}
+.toast{position:fixed;right:18px;bottom:18px;background:#10b981;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:50}
+.toast.err{background:#ef4444}
 [hidden]{display:none!important}
-h1,h2,h3{margin:0;letter-spacing:-.02em}
-button{
-  font:inherit;cursor:pointer;border-radius:10px;padding:9px 15px;
-  border:1px solid var(--line);background:var(--card-hover);color:var(--text);
-  font-weight:500;transition:all .16s ease;
-}
-button:hover:not(:disabled){border-color:#33486e;background:#1e2c4b}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.primary{
-  background:linear-gradient(135deg,#6366f1 0%,#4f46e5 100%);
-  border-color:transparent;color:#fff;font-weight:600;
-  box-shadow:0 4px 14px rgba(99,102,241,.35);
-}
-button.primary:hover:not(:disabled){background:linear-gradient(135deg,#818cf8 0%,#6366f1 100%);transform:translateY(-1px)}
-button.small{padding:5px 10px;font-size:12.5px;border-radius:8px}
-input,select,textarea{
-  font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);
-  border-radius:10px;background:#0d1526;color:var(--text);
-  transition:border-color .15s,box-shadow .15s;
-}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
-input:disabled{opacity:.55;cursor:not-allowed}
-label{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-bottom:5px}
-
-.error{color:#fca5a5;min-height:1.4em;margin:6px 0 0;font-size:13.5px}
-.ok{color:#6ee7b7;min-height:1.4em;margin:6px 0 0;font-size:13.5px}
-
-/* Login */
-#login{min-height:100vh;display:grid;place-items:center;padding:24px}
-.login-card{
-  width:100%;max-width:400px;background:rgba(19,28,49,.94);
-  backdrop-filter:blur(12px);border:1px solid var(--line);
-  border-radius:20px;padding:36px 32px;box-shadow:var(--shadow);
-}
-.logo{
-  width:46px;height:46px;border-radius:13px;
-  background:linear-gradient(135deg,#6366f1 0%,#3b82f6 100%);
-  color:#fff;display:grid;place-items:center;font-size:21px;font-weight:800;margin-bottom:18px;
-}
-.login-card h1{font-size:24px}
-.login-card p{color:var(--muted);margin:6px 0 22px;font-size:14px}
-.login-card button.primary{width:100%;margin-top:16px;padding:11px 16px}
-
-/* Header */
-header{
-  position:sticky;top:0;z-index:20;
-  background:rgba(11,17,32,.85);backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--line);
-}
-.bar{
-  max-width:1240px;margin:auto;padding:13px 24px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-}
-.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px}
-.brand .logo{width:36px;height:36px;font-size:17px;margin:0;border-radius:10px}
-.brand small{display:block;font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.2}
-.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.switch-group{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:99px;background:#0d1526}
-.switch-group button{border:0;background:transparent;padding:5px 11px;border-radius:99px;font-size:12px}
-.switch-group button.active{background:var(--brand);color:#fff}
-
-main{max-width:1240px;margin:auto;padding:24px 24px 64px;display:grid;gap:20px}
-
-/* Stats */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.stat{
-  background:var(--card);border:1px solid var(--line);border-radius:16px;
-  padding:18px 20px;position:relative;overflow:hidden;
-}
-.stat::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#6366f1,#3b82f6)}
-.stat:nth-child(2)::before{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
-.stat:nth-child(3)::before{background:linear-gradient(90deg,#10b981,#34d399)}
-.stat:nth-child(4)::before{background:linear-gradient(90deg,#8b5cf6,#ec4899)}
-.stat span{color:var(--muted);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
-.stat b{display:block;font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
-
-/* Cards & Forms */
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 4px 20px rgba(0,0,0,.18)}
-.card h2{font-size:16px;font-weight:600;margin-bottom:15px;color:#fff}
-.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-.head h2{margin:0}
-.search{width:220px;max-width:100%}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.fields .full{grid-column:1/-1}
-.card form button{margin-top:14px}
-.lock{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.lock input{width:155px}
-details summary{cursor:pointer;font-weight:600;font-size:15.5px;color:#fff;list-style:none;display:flex;align-items:center;justify-content:space-between}
-details summary::after{content:"▾";color:var(--muted)}
-
-/* Tables */
-.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#0f172a}
-table{width:100%;border-collapse:collapse;min-width:460px}
-th{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:#16213a;padding:12px}
-th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-tbody tr:hover{background:rgba(99,102,241,.06)}
-tr:last-child td{border-bottom:0}
-.empty{color:var(--muted);padding:20px 12px;text-align:center}
-
-/* Badges */
-.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600}
-.badge.draft{background:var(--warn-soft);color:#fcd34d}
-.badge.approved{background:var(--success-soft);color:#6ee7b7}
-
-/* Dialogs */
-dialog{border:1px solid var(--line);border-radius:18px;padding:26px;width:min(92vw,460px);background:var(--card);color:var(--text);box-shadow:var(--shadow)}
-dialog::backdrop{background:rgba(2,6,23,.72);backdrop-filter:blur(4px)}
-dialog h2{margin-bottom:14px;font-size:18px}
-.actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
-.slip td{border-bottom:1px solid var(--line);padding:8px 6px}
-.slip .tot td{font-weight:700;color:#fff;background:rgba(99,102,241,.09)}
-
-@media print{
-  body>*:not(#slipDlg){display:none!important}
-  #slipDlg{box-shadow:none;position:static;width:100%;background:#fff;color:#000;border:0}
-  .slip .tot td{color:#000;background:#f1f5f9}
-  .noprint{display:none}
-}
-@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}}
-@media(max-width:720px){.two,.stats,.fields{grid-template-columns:1fr}.fields .full{grid-column:auto}}
+.chk{width:auto;transform:scale(1.2);cursor:pointer}
 </style>
 </head>
 <body>
+<header>
+  <div class="brand">
+    <div class="logo">₱</div>
+    <div>PayFlow <div style="font-size:11px;color:var(--muted);font-weight:400">HR → Account → Admin Approve → Paid</div></div>
+  </div>
+  <div class="controls">
+    <select id="roleSwitcher" style="width:auto">
+      <option value="admin">Role: Admin</option>
+      <option value="hr">Role: HR</option>
+      <option value="account">Role: Account</option>
+      <option value="employee">Role: Staff</option>
+    </select>
+    <select id="currency" style="width:auto">
+      <option value="USD">USD ($)</option>
+      <option value="KHR">KHR (៛)</option>
+    </select>
+    <button type="button" class="btn ghost sm" id="langToggle" style="min-width:68px">EN</button>
+    <a href="/auth.html" class="btn ghost sm">Sign out</a>
+  </div>
+</header>
 
-<div id="app">
-  <header><div class="bar">
-    <div class="brand">
-      <div class="logo">₱</div>
-      <div>PayFlow<small data-i18n="brandSub">Payroll &amp; HR Management</small></div>
-    </div>
-    <div class="controls">
-      <span id="sessionBadge" style="font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(99,102,241,.18);color:#a5b4fc"></span>
-      <div class="switch-group" aria-label="Currency">
-        <button type="button" data-curr="USD">USD ($)</button>
-        <button type="button" data-curr="KHR">KHR (៛)</button>
-      </div>
-      <div class="switch-group" aria-label="Language">
-        <button type="button" data-lang="en">EN</button>
-        <button type="button" data-lang="km">ខ្មែរ</button>
-      </div>
-      
-      <button id="logoutBtn" class="small">Sign out</button>
-    </div>
-  </div></header>
-
-  <main>
-    <div class="stats">
-      <div class="stat"><span data-i18n="statEmp">Employees</span><b id="sEmp">0</b></div>
-      <div class="stat"><span data-i18n="statDraft">Draft payrolls</span><b id="sDraft">0</b></div>
-      <div class="stat"><span data-i18n="statApp">Approved payrolls</span><b id="sApp">0</b></div>
-      <div class="stat"><span data-i18n="statNet">Total Net Pay</span><b id="sNet">$0.00</b></div>
-    </div>
-
-    <div class="error" id="msg" role="alert"></div>
-
-    <div class="two">
-      <section class="card"><h2 data-i18n="addEmp">Add employee</h2>
-        <form id="emp"><div class="fields">
-          <div><label data-i18n="colId">ID</label><input value="Auto" disabled></div>
-          <div><label data-i18n="colName">Name</label><input name="name" required></div>
-          <div><label data-i18n="colPos">Position</label><input name="position"></div>
-          <div><label data-i18n="basicUsd">Basic salary (USD)</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
-          <div class="full"><label data-i18n="colDep">Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
-        </div><button class="primary" data-i18n="addEmp">Add employee</button></form>
-      </section>
-
-      <section class="card"><h2 data-i18n="calcPay">Calculate pay</h2>
-        <form id="pay"><div class="fields">
-          <div class="full"><label data-i18n="employee">Employee</label><select name="employee_id" required></select></div>
-          <div class="full"><label data-i18n="month">Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
-          <div><label data-i18n="allowanceUsd">Allowance (USD)</label><input name="allowance" type="number" min="0" step="0.01" placeholder="0"></div>
-          <div><label data-i18n="deductionUsd">Other deduction (USD)</label><input name="deduction" type="number" min="0" step="0.01" placeholder="0"></div>
-        </div><button class="primary" data-i18n="calculate">Calculate</button></form>
-      </section>
-    </div>
-
-    <section class="card"><h2 data-i18n="attLeave">Attendance &amp; leave</h2>
-      <form id="att"><div class="fields">
-        <div><label data-i18n="employee">Employee</label><select name="employee_id" required></select></div>
-        <div><label data-i18n="month">Month</label><input name="month" type="month" min="2000-01" max="2100-12" required></div>
-        <div><label data-i18n="otHours">Overtime hours</label><input name="overtime_hours" type="number" min="0" step="0.5" placeholder="0"></div>
-        <div><label data-i18n="unpaidDays">Unpaid absence (days)</label><input name="unpaid_days" type="number" min="0" step="0.5" placeholder="0"></div>
-        <div class="full"><label data-i18n="paidLeave">Paid leave (days, record only)</label><input name="paid_leave_days" type="number" min="0" step="0.5" placeholder="0"></div>
-      </div><button class="primary" data-i18n="saveAtt">Save attendance</button></form>
-    </section>
-
-    <section class="card"><details><summary data-i18n="taxRates">Tax and NSSF rates</summary>
-      <form id="set" style="margin-top:16px"><div class="fields">
-        <div><label data-i18n="fxRate">Exchange rate (KHR per USD)</label><input name="fx_rate" type="number" step="any" required></div>
-        <div><label data-i18n="workDays">Working days per month</label><input name="working_days" type="number" step="1" required></div>
-        <div><label data-i18n="otMult">Overtime multiplier</label><input name="ot_multiplier" type="number" step="any" required></div>
-        <div><label data-i18n="nssfPct">NSSF pension, employee %</label><input name="nssf_percent" type="number" step="any" required></div>
-        <div><label data-i18n="nssfMin">NSSF min wage (KHR)</label><input name="nssf_min" type="number" step="any" required></div>
-        <div><label data-i18n="nssfMax">NSSF max wage (KHR)</label><input name="nssf_max" type="number" step="any" required></div>
-        <div class="full"><label data-i18n="depDed">Dependent deduction (KHR)</label><input name="dependent_deduction" type="number" step="any" required></div>
-        <div class="full"><label data-i18n="bracketsLbl">Salary tax brackets (KHR): one line "from,rate%"</label><textarea name="brackets" rows="6" required></textarea></div>
-      </div><button class="primary" data-i18n="saveRates">Save rates</button></form>
-    </details></section>
-
-    <section class="card">
-      <div class="head">
-        <h2 data-i18n="payrolls">Payrolls</h2>
-        <div class="lock">
-          <input id="lockMonth" type="month" aria-label="Month to lock">
-          <button id="lockBtn" data-i18n="lockBtn">Approve all &amp; lock month</button>
-        </div>
-        <input class="search" id="payQ" type="search" data-i18n-ph="searchPh" placeholder="Search by ID or name">
-      </div>
-      <div class="wrap"><table style="min-width:1060px">
-        <thead><tr>
-          <th data-i18n="colId">ID<th data-i18n="month">Month<th data-i18n="colName">Name
-          <th class="num" data-i18n="basic">Basic<th class="num" data-i18n="allowance">Allowance
-          <th class="num" data-i18n="ot">OT<th class="num" data-i18n="absence">Absence
-          <th class="num" data-i18n="nssf">NSSF<th class="num" data-i18n="tax">Tax
-          <th class="num" data-i18n="deduction">Deduction<th class="num" data-i18n="netPay">Net pay
-          <th data-i18n="status">Status<th>
-        </tr></thead>
-        <tbody id="payRows"></tbody></table></div>
-    </section>
-
-    <section class="card">
-      <div class="head">
-        <h2 data-i18n="employees">Employees</h2>
-        <input class="search" id="empQ" type="search" data-i18n-ph="searchPh" placeholder="Search by ID or name">
-      </div>
-      <div class="wrap"><table>
-        <thead><tr>
-          <th data-i18n="colId">ID<th data-i18n="colName">Name<th data-i18n="colPos">Position
-          <th class="num" data-i18n="basic">Basic salary<th class="num" data-i18n="colDep">Dependents<th>
-        </tr></thead>
-        <tbody id="empRows"></tbody></table></div>
-    </section>
-  </main>
+<div class="tabs" id="tabs">
+  <button class="tab" data-tab="overview">📊 ទិដ្ឋភាព & របាយការណ៍ (Report)</button>
+  <button class="tab" data-tab="hr">👤 HR: បុគ្គលិក & ច្បាប់ឈប់</button>
+  <button class="tab" data-tab="account">🧮 Account: ពិនិត្យ & គណនាប្រាក់ខែ</button>
+  <button class="tab" data-tab="admin">✅ Admin: Approve / Reject & Permissions</button>
+  <button class="tab" data-tab="employee">💵 Staff: ប្រាក់ខែបុគ្គលិក</button>
 </div>
 
-<dialog id="editDlg">
-  <h2 data-i18n="editEmp">Edit employee</h2>
-  <form id="editForm">
-    <div class="fields">
-      <div><label data-i18n="colId">ID</label><input id="editId" disabled></div>
-      <div><label data-i18n="colName">Name</label><input name="name" required></div>
-      <div class="full"><label data-i18n="colPos">Position</label><input name="position"></div>
-      <div><label data-i18n="basicUsd">Basic salary (USD)</label><input name="basic_salary" type="number" min="0" step="0.01" required></div>
-      <div><label data-i18n="colDep">Dependents</label><input name="dependents" type="number" min="0" step="1" placeholder="0"></div>
-    </div>
-    <div class="error" id="editError" role="alert"></div>
-    <div class="actions"><button type="button" id="editCancel" data-i18n="cancel">Cancel</button><button class="primary" data-i18n="saveChanges">Save changes</button></div>
-  </form>
-</dialog>
+<main>
+  <div class="kpi" id="kpis">
+    <div><small>បុគ្គលិកសរុប</small><b id="kEmp">0</b></div>
+    <div><small>ច្បាប់ឈប់ពី HR (រង់ចាំ Account)</small><b id="kLeave">0</b></div>
+    <div><small>ប្រាក់ខែរង់ចាំ Admin Approve</small><b id="kPending">0</b></div>
+    <div><small>ប្រាក់ខែសុទ្ធសរុប (Net)</small><b id="kNet">$0.00</b></div>
+  </div>
 
-<dialog id="slipDlg">
-  <h2 id="slipTitle">Payslip</h2>
-  <p id="slipWho" style="color:var(--muted);margin:0 0 12px"></p>
-  <table class="slip" style="min-width:0"><tbody id="slipRows"></tbody></table>
-  <div class="actions noprint"><button id="slipClose" data-i18n="close">Close</button><button class="primary" id="slipPrint" data-i18n="print">Print</button></div>
-</dialog>
+  <section id="tab-overview">
+    <div class="card">
+      <h2>របាយការណ៍បុគ្គលិកលម្អិត (Admin Full Staff Report)</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>ID</th><th>ឈ្មោះ</th><th>តួនាទី</th><th>ប្រាក់ខែគោល</th><th>ថ្ងៃខែឆ្នាំកំណើត</th><th>ទីកន្លែងកំណើត</th><th>លេខទូរសព្ទ</th><th>ស្ថានភាពគ្រួសារ</th></tr></thead>
+        <tbody id="reportRows"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="tab-hr" hidden>
+    <div class="card">
+      <h2>1. បញ្ចូលព័ត៌មានលម្អិតបុគ្គលិក (HR Staff Entry)</h2>
+      <form id="empForm" class="grid">
+        <div><label>ឈ្មោះ *</label><input name="name" required placeholder="Pov Measpich"></div>
+        <div><label>តួនាទី</label><input name="position" placeholder="IT / Staff"></div>
+        <div><label>ប្រាក់ខែគោល (USD) *</label><input name="basic_salary" type="number" step="0.01" required value="500"></div>
+        <div><label>អ្នកក្នុងបន្ទុក</label><input name="dependents" type="number" step="any" value="0"></div>
+        <div><label>ថ្ងៃខែឆ្នាំកំណើត</label><input name="dob" type="date"></div>
+        <div><label>ទីកន្លែងកំណើត</label><input name="pob" placeholder="Phnom Penh"></div>
+        <div><label>លេខទូរសព្ទ</label><input name="phone" placeholder="012 345 678"></div>
+        <div><label>ស្ថានភាពគ្រួសារ</label><select name="marital_status"><option value="single">នៅលីវ (Single)</option><option value="married">មានប្រពន្ធហើយ (Married)</option></select></div>
+        <div><label>លេខគណនីធនាគារ</label><input name="bank_acc" placeholder="ABA / ACLEDA"></div>
+        <div style="display:flex;align-items:end"><button class="btn" type="submit" style="width:100%">+ បន្ថែមបុគ្គលិក</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>2. HR ដាក់ច្បាប់ឈប់បញ្ជូនទៅ Account (Submit Leave to Account)</h2>
+      <form id="leaveForm" class="grid">
+        <div><label>បុគ្គលិក *</label><select name="employee_id" id="leaveEmp" required></select></div>
+        <div><label>ឈប់ពីថ្ងៃណា *</label><input name="start_date" type="date" required></div>
+        <div><label>ដល់ថ្ងៃណា *</label><input name="end_date" type="date" required></div>
+        <div><label>ចំនួនថ្ងៃឈប់</label><input name="days" type="number" step="0.5" value="1" required></div>
+        <div style="grid-column:span 2"><label>មូលហេតុឈប់ *</label><input name="reason" required placeholder="ឈឺ / ធុរៈគ្រួសារ..."></div>
+        <div style="display:flex;align-items:end"><button class="btn warn" type="submit" style="width:100%">ផ្ញើទៅ Account →</button></div>
+      </form>
+      <div class="wrap" style="margin-top:14px"><table>
+        <thead><tr><th>ID</th><th>បុគ្គលិក</th><th>ពីថ្ងៃ</th><th>ដល់ថ្ងៃ</th><th>ចំនួនថ្ងៃ</th><th>មូលហេតុ</th><th>ស្ថានភាព</th></tr></thead>
+        <tbody id="hrLeaveRows"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="tab-account" hidden>
+    <div class="card">
+      <h2>1. ពិនិត្យច្បាប់ឈប់ពី HR (Account Check Leaves)</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>ID</th><th>បុគ្គលិក</th><th>ពីថ្ងៃ</th><th>ដល់ថ្ងៃ</th><th>ថ្ងៃ</th><th>មូលហេតុ</th><th>ស្ថានភាព</th><th>Action</th></tr></thead>
+        <tbody id="accLeaveRows"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Account កំណត់ OT / ថ្ងៃឈប់ & Auto-Calculate ផ្ញើទៅ Admin</h2>
+      <form id="calcForm" class="grid" novalidate>
+        <div><label>បុគ្គលិក *</label><select name="employee_id" id="calcEmp" required></select></div>
+        <div><label>ខែ *</label><input name="month" type="month" required value="2026-12"></div>
+        <div><label>ប្រាក់ខែគោល (USD)</label><input name="basic" id="calcBasic" type="number" step="0.01" required></div>
+        <div><label>ម៉ោង OT</label><input name="ot_hours" id="calcOtH" type="number" step="0.5" value="0"></div>
+        <div><label>ប្រាក់ OT (USD)</label><input name="overtime_pay" id="calcOtPay" type="number" step="0.01" value="0"></div>
+        <div><label>ថ្ងៃឈប់អត់ប្រាក់</label><input name="unpaid_days" id="calcAbs" type="number" step="0.5" value="0"></div>
+        <div><label>ប្រាក់ឧបត្ថម្ភ (USD)</label><input name="allowance" id="calcAllow" type="number" step="0.01" value="0"></div>
+        <div><label>កាត់ផ្សេងៗ (USD)</label><input name="deduction" id="calcDed" type="number" step="0.01" value="0"></div>
+        <div><label>NSSF (2% ស្វ័យប្រវត្តិ)</label><input name="nssf" id="calcNssf" readonly></div>
+        <div><label>ពន្ធ (Tax ស្វ័យប្រវត្តិ)</label><input name="tax" id="calcTax" readonly></div>
+        <div><label>ប្រាក់ខែសុទ្ធ Net Pay</label><input name="net" id="calcNet" readonly style="font-weight:700;color:#6ee7b7"></div>
+        <div style="display:flex;align-items:end"><button class="btn" type="submit" style="width:100%">Submit ទៅ Admin →</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>3. បើកប្រាក់ខែបុគ្គលិក (Payroll List — ចុច Paid ក្រោយ Admin Approve)</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>ខែ</th><th>ឈ្មោះ</th><th>Basic</th><th>OT</th><th>Abs</th><th>NSSF</th><th>Tax</th><th>Net Pay</th><th>ស្ថានភាព</th><th>Action</th></tr></thead>
+        <tbody id="accPayRows"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="tab-admin" hidden>
+    <div class="card">
+      <h2>1. Admin Approve / Edit / Reject ប្រាក់ខែ</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>ខែ</th><th>ឈ្មោះ</th><th>Basic</th><th>OT</th><th>NSSF</th><th>Tax</th><th>Net Pay</th><th>ស្ថានភាព</th><th>មូលហេតុ Reject</th><th>Actions</th></tr></thead>
+        <tbody id="adminPayRows"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Admin កត់ត្រាវត្តមាន (Attendance)</h2>
+      <form id="attForm" class="grid">
+        <div><label>បុគ្គលិក *</label><select name="employee_id" id="attEmp" required></select></div>
+        <div><label>ខែ / ថ្ងៃ *</label><input name="month" type="date" value="2026-12-31" required></div>
+        <div><label>ម៉ោង OT</label><input name="overtime_hours" type="number" step="0.5" value="0"></div>
+        <div><label>ថ្ងៃឈប់អត់ប្រាក់ (អវត្តមាន)</label><input name="unpaid_days" type="number" step="0.5" value="0"></div>
+        <div><label>មកយឺត (ដង/ខែ)</label><input name="late_count" type="number" step="any" min="0" value="0"></div>
+        <div><label>ឈប់ឥតច្បាប់ (ថ្ងៃ)</label><input name="awol_days" type="number" step="0.5" min="0" value="0"></div>
+        <div><label>ពីថ្ងៃ</label><input name="leave_from" type="date"></div>
+        <div><label>ដល់ថ្ងៃ</label><input name="leave_to" type="date"></div>
+        <div><label>មូលហេតុ</label><input name="leave_reason" placeholder="មូលហេតុ..."></div>
+        <div style="display:flex;align-items:end"><button class="btn ok" type="submit" style="width:100%">រក្សាទុកវត្តមាន</button></div>
+      </form>
+    </div>
+
+    <div class="card" id="adminAttReportCard">
+      <h2>4. របាយការណ៍វត្តមាន មកយឺត អវត្តមាន & មូលហេតុច្បាប់ឈប់ (សរុបតាមផ្នែក)</h2>
+      <div class="kpi" style="margin-bottom:14px">
+        <div><small>មកយឺតសរុប (ទាំងអស់)</small><b id="akLateAll">0 ដង</b></div>
+        <div><small>ផ្នែក Account មកយឺត</small><b id="akLateAcc">0 ដង</b></div>
+        <div><small>ផ្នែក HR មកយឺត</small><b id="akLateHr">0 ដង</b></div>
+        <div><small>ផ្នែក Staff / ផ្សេងៗ មកយឺត</small><b id="akLateStaff">0 ដង</b></div>
+      </div>
+      <div class="wrap"><table>
+        <thead><tr><th>ខែ</th><th>ឈ្មោះ</th><th>តួនាទី / ផ្នែក</th><th>មកយឺត (ដង)</th><th>អវត្តមាន (ថ្ងៃ)</th><th>ឈប់ឥតច្បាប់ (ថ្ងៃ)</th><th>ម៉ោង OT</th><th>មូលហេតុច្បាប់ / ឈឺ</th></tr></thead>
+        <tbody id="adminAttRows"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h2>3. កំណត់ Permission ទៅលើគ្រប់ Role (Role Permissions)</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>Role</th><th>Manage Perm</th><th>Staff</th><th>Attendance</th><th>Submit Leave</th><th>Process Pay</th><th>Approve Pay</th><th>View Report</th><th>Own Payslip</th></tr></thead>
+        <tbody id="permRows"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="tab-employee" hidden>
+    <div class="card">
+      <h2>ប្រវត្តិរូប និងព័ត៌មានផ្ទាល់ខ្លួនរបស់បុគ្គលិក</h2>
+      <div style="max-width:320px;margin-bottom:14px">
+        <label>ជ្រើសរើសឈ្មោះបុគ្គលិក</label>
+        <select id="selfEmp"></select>
+      </div>
+      <div id="selfProfileBox" class="grid" style="background:var(--panel2);padding:14px;border-radius:10px;border:1px solid var(--line)"></div>
+    </div>
+
+    <div class="kpi" id="selfKpis" style="margin-bottom:16px">
+      <div><small>ប្រាក់ខែគោលសរុប (ប្រចាំឆ្នាំ)</small><b id="skBasic">$0.00</b></div>
+      <div><small>ប្រាក់ OT សរុប</small><b id="skOt">$0.00</b></div>
+      <div><small>ប្រាក់បន្ថែម / ឧបត្ថម្ភសរុប</small><b id="skAllow">$0.00</b></div>
+      <div><small>ប្រាក់ខែសុទ្ធសរុប (ប្រចាំឆ្នាំ)</small><b id="skNet">$0.00</b></div>
+    </div>
+
+    <div class="card">
+      <h2>តារាងប្រាក់ខែប្រចាំខែ (Monthly Payroll)</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>ខែ</th><th>ប្រាក់ខែគោល</th><th>ប្រាក់ OT</th><th>ប្រាក់ឧបត្ថម្ភ</th><th>ប.ស.ស (NSSF)</th><th>ពន្ធ (Tax)</th><th>កាត់ផ្សេងៗ</th><th>ប្រាក់ខែសុទ្ធ</th><th>ស្ថានភាព</th></tr></thead>
+        <tbody id="selfPayRows"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      
+    <div class="kpi" id="selfAttKpis" style="margin-bottom:16px">
+      <div><small>មកយឺត (ប្រចាំខែចុងក្រោយ)</small><b id="skLateMonth">0 ដង</b></div>
+      <div><small>មកយឺតសរុប (ប្រចាំឆ្នាំ)</small><b id="skLateYear">0 ដង</b></div>
+      <div><small>អវត្តមានសរុប (ថ្ងៃ)</small><b id="skAbsentYear">0 ថ្ងៃ</b></div>
+      <div><small>ឈប់ឥតច្បាប់សរុប (ថ្ងៃ)</small><b id="skAwolYear" style="color:#fca5a5">0 ថ្ងៃ</b></div>
+    </div>
+      <h2>ប្រវត្តិច្បាប់ឈប់ និងមូលហេតុឈឺ / អវត្តមាន (Leave & Absences)</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>ពីថ្ងៃ</th><th>ដល់ថ្ងៃ</th><th>ចំនួនថ្ងៃ</th><th>មូលហេតុឈប់ / ឈឺ</th><th>ស្ថានភាព</th></tr></thead>
+        <tbody id="selfLeaveRows"></tbody>
+      </table></div>
+      <div class="wrap" style="margin-top:12px"><table>
+        <thead><tr><th>ខែ</th><th>ម៉ោង OT</th><th>មកយឺត (ដង)</th><th>អវត្តមាន (ថ្ងៃ)</th><th>ឈប់ឥតច្បាប់ (ថ្ងៃ)</th><th>ថ្ងៃច្បាប់មានប្រាក់</th><th>មូលហេតុ</th></tr></thead>
+        <tbody id="selfAttRows"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
+let EMPLOYEES = [], LEAVES = [], PAYROLLS = [], PERMS = [], ATT = [], FX = 4100, LANG = 'km';
 
-const I18N = {
+const DICT = {
   en: {
-    title:'PayFlow', loginSub:'Sign in to manage employees, attendance, and payroll.',
-    adminPass:'Admin password', signIn:'Sign in', brandSub:'Payroll & HR Management', signOut:'Sign out',
-    statEmp:'Employees', statDraft:'Draft payrolls', statApp:'Approved payrolls', statNet:'Total Net Pay',
-    addEmp:'Add employee', colId:'ID', colName:'Name', colPos:'Position', basicUsd:'Basic salary (USD)', colDep:'Dependents',
-    calcPay:'Calculate pay', employee:'Employee', month:'Month', allowanceUsd:'Allowance (USD)', deductionUsd:'Other deduction (USD)', calculate:'Calculate',
-    attLeave:'Attendance & leave', otHours:'Overtime hours', unpaidDays:'Unpaid absence (days)', paidLeave:'Paid leave (days, record only)', saveAtt:'Save attendance',
-    taxRates:'Tax and NSSF rates', fxRate:'Exchange rate (KHR per USD)', workDays:'Working days per month', otMult:'Overtime multiplier',
-    nssfPct:'NSSF pension, employee %', nssfMin:'NSSF min wage (KHR)', nssfMax:'NSSF max wage (KHR)', depDed:'Dependent deduction (KHR)',
-    bracketsLbl:'Salary tax brackets (KHR): one line "from,rate%"', saveRates:'Save rates',
-    payrolls:'Payrolls', lockBtn:'Approve all & lock month', searchPh:'Search by ID or name',
-    basic:'Basic', allowance:'Allowance', ot:'OT', absence:'Absence', nssf:'NSSF', tax:'Tax', deduction:'Deduction', netPay:'Net pay', status:'Status',
-    employees:'Employees', editEmp:'Edit employee', cancel:'Cancel', saveChanges:'Save changes', close:'Close', print:'Print',
-    edit:'Edit', locked:'Locked', del:'Delete', payslip:'Payslip', approve:'Approve', draft:'draft', approved:'approved',
-    earnings:'Earnings', totalEarn:'Total earnings', deductions:'Deductions', totalDed:'Total deductions',
-    noEmp:'No employees yet. Add one above.', noPay:'No payrolls yet. Calculate one above.', noMatch:'No match.'
+    t_overview: '📊 Overview & Report',
+    t_hr: '👤 HR: Staff & Leaves',
+    t_account: '🧮 Account: Check & Payroll',
+    t_admin: '✅ Admin: Approve / Reject & Permissions',
+    t_employee: '💵 Staff: Payslip',
+    k_emp: 'Total Staff',
+    k_leave: 'HR Leaves (Pending Account)',
+    k_pending: 'Payrolls Pending Admin',
+    k_net: 'Total Net Pay',
+    h_report: 'Admin Full Staff Report',
+    h_hr1: '1. HR Staff Entry (Full Details)',
+    h_hr2: '2. HR Submit Leave to Account',
+    h_acc1: '1. Account Check Leaves from HR',
+    h_acc2: '2. Account OT / Leave & Auto-Calculate to Admin',
+    h_acc3: '3. Payroll List (Click Paid after Admin Approve)',
+    h_adm1: '1. Admin Approve / Edit / Reject Payroll',
+    h_adm2: '2. Admin Record Attendance',
+    h_adm3: '3. Role Permissions Manager',
+    h_emp1: 'Staff Payslip & Salary'
   },
   km: {
-    title:'PayFlow', loginSub:'ចូលប្រព័ន្ធដើម្បីគ្រប់គ្រងបុគ្គលិក វត្តមាន និងប្រាក់បៀវត្ស។',
-    adminPass:'ពាក្យសម្ងាត់អ្នកគ្រប់គ្រង', signIn:'ចូលប្រព័ន្ធ', brandSub:'ប្រព័ន្ធគ្រប់គ្រងប្រាក់បៀវត្ស', signOut:'ចាកចេញ',
-    statEmp:'បុគ្គលិកសរុប', statDraft:'ប្រាក់បៀវត្សព្រាង', statApp:'ប្រាក់បៀវត្សអនុម័ត', statNet:'ប្រាក់សុទ្ធសរុប',
-    addEmp:'បន្ថែមបុគ្គលិក', colId:'លេខកូដ', colName:'ឈ្មោះ', colPos:'តួនាទី', basicUsd:'ប្រាក់ខែគោល (USD)', colDep:'អ្នកក្នុងបន្ទុក',
-    calcPay:'គណនាប្រាក់បៀវត្ស', employee:'បុគ្គលិក', month:'ខែ', allowanceUsd:'ប្រាក់ឧបត្ថម្ភ (USD)', deductionUsd:'កាត់ប្រាក់ផ្សេងៗ (USD)', calculate:'គណនា',
-    attLeave:'វត្តមាន និងច្បាប់ឈប់សម្រាក', otHours:'ម៉ោងថែម (OT)', unpaidDays:'អវត្តមានគ្មានប្រាក់ខែ (ថ្ងៃ)', paidLeave:'ច្បាប់ឈប់មានប្រាក់ខែ (ថ្ងៃ)', saveAtt:'រក្សាទុកវត្តមាន',
-    taxRates:'អត្រាពន្ធ និង ប.ស.ស (NSSF)', fxRate:'អត្រាប្តូរប្រាក់ (KHR / USD)', workDays:'ថ្ងៃធ្វើការក្នុងមួយខែ', otMult:'មេគុណថែមម៉ោង',
-    nssfPct:'ភាគរយ ប.ស.ស បុគ្គលិក %', nssfMin:'ប្រាក់ឈ្នួលអប្បបរមា ប.ស.ស (KHR)', nssfMax:'ប្រាក់ឈ្នួលអតិបរមា ប.ស.ស (KHR)', depDed:'កាត់បន្ថយអ្នកក្នុងបន្ទុក (KHR)',
-    bracketsLbl:'កម្រិតពន្ធលើប្រាក់បៀវត្ស (KHR): "from,rate%"', saveRates:'រក្សាទុកអត្រា',
-    payrolls:'បញ្ជីប្រាក់បៀវត្ស', lockBtn:'អនុម័តទាំងអស់ & ចាក់សោខែ', searchPh:'ស្វែងរកតាមលេខកូដ ឬឈ្មោះ',
-    basic:'ប្រាក់ខែគោល', allowance:'ឧបត្ថម្ភ', ot:'ថែមម៉ោង', absence:'អវត្តមាន', nssf:'ប.ស.ស', tax:'ពន្ធ', deduction:'កាត់ផ្សេងៗ', netPay:'ប្រាក់សុទ្ធ', status:'ស្ថានភាព',
-    employees:'បុគ្គលិក', editEmp:'កែប្រែបុគ្គលិក', cancel:'បោះបង់', saveChanges:'រក្សាទុក', close:'បិទ', print:'បោះពុម្ព',
-    edit:'កែប្រែ', locked:'ចាក់សោ', del:'លុប', payslip:'បង្កាន់ដៃ', approve:'អនុម័ត', draft:'ព្រាង', approved:'អនុម័ត',
-    earnings:'ប្រាក់ចំណូល', totalEarn:'ចំណូលសរុប', deductions:'ការកាត់ប្រាក់', totalDed:'កាត់ប្រាក់សរុប',
-    noEmp:'មិនទាន់មានបុគ្គលិកទេ។', noPay:'មិនទាន់មានបញ្ជីប្រាក់បៀវត្សទេ។', noMatch:'រកមិនឃើញទេ។'
+    t_overview: '📊 ទិដ្ឋភាព & របាយការណ៍ (Report)',
+    t_hr: '👤 HR: បុគ្គលិក & ច្បាប់ឈប់',
+    t_account: '🧮 Account: ពិនិត្យ & គណនាប្រាក់ខែ',
+    t_admin: '✅ Admin: Approve / Reject & Permissions',
+    t_employee: '💵 Staff: ប្រាក់ខែបុគ្គលិក',
+    k_emp: 'បុគ្គលិកសរុប',
+    k_leave: 'ច្បាប់ឈប់ពី HR (រង់ចាំ Account)',
+    k_pending: 'ប្រាក់ខែរង់ចាំ Admin Approve',
+    k_net: 'ប្រាក់ខែសុទ្ធសរុប (Net)',
+    h_report: 'របាយការណ៍បុគ្គលិកលម្អិត (Admin Full Staff Report)',
+    h_hr1: '1. បញ្ចូលព័ត៌មានលម្អិតបុគ្គលិក (HR Staff Entry)',
+    h_hr2: '2. HR ដាក់ច្បាប់ឈប់បញ្ជូនទៅ Account (Submit Leave to Account)',
+    h_acc1: '1. ពិនិត្យច្បាប់ឈប់ពី HR (Account Check Leaves)',
+    h_acc2: '2. Account កំណត់ OT / ថ្ងៃឈប់ & Auto-Calculate ផ្ញើទៅ Admin',
+    h_acc3: '3. បើកប្រាក់ខែបុគ្គលិក (Payroll List — ចុច Paid ក្រោយ Admin Approve)',
+    h_adm1: '1. Admin Approve / Edit / Reject ប្រាក់ខែ',
+    h_adm2: '2. Admin កត់ត្រាវត្តមាន (Attendance)',
+    h_adm3: '3. កំណត់ Permission ទៅលើគ្រប់ Role (Role Permissions)',
+    h_emp1: 'ប្រាក់ខែ និង Payslip បុគ្គលិក'
   }
 };
 
-let lang = localStorage.getItem('pf_lang') || 'en';
-let curr = localStorage.getItem('pf_curr') || 'USD';
-let fxRate = 4100;
-let token = "f529c369741cb3ebca258fffe7a47e8f4406257e05295f8b";
-let allEmps = [], allPays = [];
-
-const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
-const money = usd => {
-  const n = Number(usd) || 0;
-  if (curr === 'KHR') return Math.round(n * fxRate).toLocaleString('en-US') + ' ៛';
-  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const toast = (msg, err = false) => {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2600);
+};
+const fmt = v => {
+  const n = Number(v || 0);
+  return $('currency').value === 'KHR' ? Math.round(n * FX).toLocaleString() + ' ៛' : '$' + n.toFixed(2);
+};
+const api = async (url, opt = {}) => {
+  const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opt });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || 'Server error');
+  return d;
 };
 
-function applyI18n() {
-  document.documentElement.lang = lang;
-  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
-  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
-  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
-  document.querySelectorAll('[data-curr]').forEach(b => b.classList.toggle('active', b.dataset.curr === curr));
-  updateStats(); renderEmps(); renderPays();
-}
-document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('pf_lang', lang); applyI18n(); });
-document.querySelectorAll('[data-curr]').forEach(b => b.onclick = () => { curr = b.dataset.curr; localStorage.setItem('pf_curr', curr); applyI18n(); });
-
-function view(loggedIn) { if ($("app")) $("app").hidden = false; }
-function logout(message = '') {
-  token = ''; sessionStorage.removeItem('token'); if ($("token")) $("token").value = "";
-  if ($("loginError")) $("loginError").textContent = message; view(false);
-}
-async function api(path, method = 'GET', body) {
-  let r, data = {};
-  try {
-    r = await fetch('/api' + path, { method, body: body && JSON.stringify(body),
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token } });
-    data = await r.json();
-  } catch { if (!r) throw new Error('Cannot reach the server'); }
-  if (r.status === 401) { logout('Wrong password or session ended'); throw new Error('Signed out'); }
-  if (!r.ok) throw new Error(data.error || 'Something went wrong');
-  return data;
-}
-function cell(tr, text, cls) { const td = tr.insertCell(); td.textContent = text; if (cls) td.className = cls; return td; }
-function emptyRow(tbody, cols, text) { const td = tbody.insertRow().insertCell(); td.colSpan = cols; td.className = 'empty'; td.textContent = text; }
-function btn(text, onclick) { const b = document.createElement('button'); b.className = 'small'; b.textContent = text; b.onclick = onclick; return b; }
-
-function updateStats() {
-  $('sEmp').textContent = allEmps.length;
-  $('sDraft').textContent = allPays.filter(p => p.status === 'draft').length;
-  $('sApp').textContent = allPays.filter(p => p.status === 'approved').length;
-  const totalNet = allPays.reduce((s, p) => s + Number(p.net || 0), 0);
-  $('sNet').textContent = money(totalNet);
+function applyLang() {
+  const d = DICT[LANG];
+  const setT = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
+  setT('.tab[data-tab="overview"]', d.t_overview);
+  setT('.tab[data-tab="hr"]', d.t_hr);
+  setT('.tab[data-tab="account"]', d.t_account);
+  setT('.tab[data-tab="admin"]', d.t_admin);
+  setT('.tab[data-tab="employee"]', d.t_employee);
+  const k = document.querySelectorAll('#kpis small');
+  if (k.length >= 4) { k[0].textContent = d.k_emp; k[1].textContent = d.k_leave; k[2].textContent = d.k_pending; k[3].textContent = d.k_net; }
+  setT('#tab-overview h2', d.h_report);
+  const hrH = document.querySelectorAll('#tab-hr h2'); if (hrH[0]) hrH[0].textContent = d.h_hr1; if (hrH[1]) hrH[1].textContent = d.h_hr2;
+  const accH = document.querySelectorAll('#tab-account h2'); if (accH[0]) accH[0].textContent = d.h_acc1; if (accH[1]) accH[1].textContent = d.h_acc2; if (accH[2]) accH[2].textContent = d.h_acc3;
+  const admH = document.querySelectorAll('#tab-admin h2'); if (admH[0]) admH[0].textContent = d.h_adm1; if (admH[1]) admH[1].textContent = d.h_adm2; if (admH[2]) admH[2].textContent = d.h_adm3;
+  setT('#tab-employee h2', d.h_emp1);
+  $('langToggle').textContent = LANG === 'km' ? 'EN' : 'ខ្មែរ';
 }
 
-async function refresh() {
-  const [emps, pays] = await Promise.all([api('/employees'), api('/payrolls')]);
-  $('pay').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
-  $('att').employee_id.replaceChildren(...emps.map(e => new Option(e.name, e.id)));
-  await loadSettings().catch(() => {});
-  allEmps = emps; allPays = pays;
-  updateStats(); renderEmps(); renderPays();
+function showTab(tabName) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  ['overview','hr','account','admin','employee'].forEach(t => $('tab-' + t).hidden = (t !== tabName));
 }
-const matches = (q, id, name, month = '') => {
-  q = q.trim().toLowerCase(); if (!q) return true;
-  if (/^\d{1,3}$/.test(q)) return String(id) === q;
-  return name.toLowerCase().includes(q) || month.includes(q);
-};
-function renderEmps() {
-  const locked = new Set(allPays.filter(p => p.status === 'approved').map(p => p.employee_id));
-  const list = allEmps.filter(e => matches($('empQ').value, e.id, e.name));
-  $('empRows').replaceChildren();
-  if (!list.length) return emptyRow($('empRows'), 6, allEmps.length ? t('noMatch') : t('noEmp'));
-  for (const e of list) {
-    const tr = $('empRows').insertRow();
-    cell(tr, e.id); cell(tr, e.name); cell(tr, e.position); cell(tr, money(e.basic_salary), 'num'); cell(tr, e.dependents, 'num');
-    const editBtn = btn(locked.has(e.id) ? t('locked') : t('edit'), () => startEdit(e));
-    if (locked.has(e.id)) editBtn.disabled = true;
-    cell(tr, '', 'num').append(editBtn, ' ', btn(t('del'), () => confirm(`Delete ${e.name}?`) && act2(() => api('/employees/' + e.id, 'DELETE'))));
-  }
-}
-function renderPays() {
-  const list = allPays.filter(p => matches($('payQ').value, p.employee_id, p.name, p.month));
-  $('payRows').replaceChildren();
-  if (!list.length) return emptyRow($('payRows'), 13, allPays.length ? t('noMatch') : t('noPay'));
-  for (const p of list) {
-    const tr = $('payRows').insertRow();
-    cell(tr, p.employee_id); cell(tr, p.month); cell(tr, p.name);
-    cell(tr, money(p.basic), 'num'); cell(tr, money(p.allowance), 'num');
-    cell(tr, money(p.overtime_pay), 'num'); cell(tr, money(p.absence_deduction), 'num');
-    cell(tr, money(p.nssf), 'num'); cell(tr, money(p.tax), 'num');
-    cell(tr, money(p.deduction), 'num'); cell(tr, money(p.net), 'num');
-    const badge = document.createElement('span'); badge.className = 'badge ' + p.status; badge.textContent = t(p.status);
-    cell(tr, '').append(badge);
-    const act = cell(tr, '', 'num');
-    act.append(btn(t('payslip'), () => showSlip(p)), ' ');
-    if (p.status === 'draft')
-      act.append(btn(t('approve'), () => act2(() => api(`/payrolls/${p.id}/approve`, 'PATCH'))), ' ', btn(t('del'), () => confirm('Delete this draft payroll?') && act2(() => api('/payrolls/' + p.id, 'DELETE')))); } } $('empQ').oninput = renderEmps; $('payQ').oninput = renderPays;  let editingId = null; function startEdit(emp) { editingId = emp.id; $('editId').value = emp.id; const f = $('editForm'); f.name.value = emp.name; f.position.value = emp.position; f.basic_salary.value = emp.basic_salary; f.dependents.value = emp.dependents; $('editError').textContent = ''; $('editDlg').showModal(); } $('editCancel').onclick = () => $('editDlg').close(); $('editForm').onsubmit = async e => { e.preventDefault(); try { const data = Object.fromEntries([...new FormData($('editForm'))].filter(([, v]) => v !== '')); const r = await api('/employees/' + editingId, 'PUT', data); $('msg').className = 'ok'; $('msg').textContent = r.drafts_updated ? `Saved. ${r.drafts_updated} draft(s) recalculated.` : 'Saved.';
-    $('editForm').reset(); $('editDlg').close(); await refresh();
-  } catch (err) { $('editError').textContent = err.message; }
-};
-async function act2(fn) {
-  $('msg').className = 'error'; $('msg').textContent = '';
-  try { await fn(); await refresh(); } catch (e) { $('msg').textContent = e.message; }
-}
-if ($("loginForm")) $("loginForm").onsubmit = async e => {
-  e.preventDefault(); if ($("loginError")) $("loginError").textContent = ''; if ($("token")) token = $("token").value;
-  try { await refresh(); sessionStorage.setItem('token', token); view(true); }
-  catch (err) { if ($("loginError")) $("loginError").textContent = err.message !== 'Signed out' ? err.message : 'Wrong password'; }
-};
-if ($("logout")) $("logout").onclick = () => logout();
 
-function resetPay() { $('pay').reset(); $('pay').month.value = new Date().toISOString().slice(0, 7); }
-for (const [id, path] of [['emp', '/employees'], ['pay', '/payrolls']])
-  $(id).onsubmit = e => {
-    e.preventDefault();
-    act2(async () => {
-      const data = Object.fromEntries([...new FormData($(id))].filter(([, v]) => v !== ''));
-      const r = await api(path, 'POST', data);
-      $('msg').className = 'ok';
-      $('msg').textContent = id === 'emp' ? `Employee added: ID ${r.id},${r.name}` : `Payroll saved for employee ID ${r.employee_id}`;
-      if (id === 'emp') $(id).reset(); else resetPay();
-    });
+function applyRoleView(jumpToDefault = true) {
+  const role = $('roleSwitcher').value;
+  const p = PERMS.find(x => x.role === role) || {};
+  const allow = {
+    overview: role === 'admin' || role === 'hr' || role === 'account' || !!p.can_view_reports,
+    hr: role === 'admin' || role === 'hr' || !!p.can_manage_employees || !!p.can_submit_leave,
+    account: role === 'admin' || role === 'account' || !!p.can_process_payroll,
+    admin: role === 'admin' || !!p.can_approve_payroll || !!p.can_manage_permissions,
+    employee: true
   };
+  document.querySelectorAll('.tab').forEach(b => b.hidden = !allow[b.dataset.tab]);
+  if (jumpToDefault) {
+    const target = { admin: 'admin', hr: 'hr', account: 'account', employee: 'employee' }[role] || 'overview';
+    showTab(allow[target] ? target : 'employee');
+  }
+}
 
-const note = txt => { $('msg').className = 'ok'; $('msg').textContent = txt; };
-const SET = ['fx_rate', 'working_days', 'ot_multiplier', 'nssf_percent', 'nssf_min', 'nssf_max', 'dependent_deduction', 'brackets'];
-async function loadSettings() {
-  const s = await api('/settings');
-  fxRate = Number(s.fx_rate) || 4100;
-  for (const k of SET) $('set')[k].value = s[k];
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  showTab(b.dataset.tab);
+  if (['admin', 'hr', 'account', 'employee'].includes(b.dataset.tab)) {
+    $('roleSwitcher').value = b.dataset.tab;
+  }
+});
+$('roleSwitcher').onchange = () => applyRoleView(true);
+$('currency').onchange = () => renderAll();
+$('langToggle').onclick = () => { LANG = LANG === 'km' ? 'en' : 'km'; applyLang(); };
+
+function autoCalc() {
+  const basic = Number($('calcBasic').value || 0);
+  const otH = Number($('calcOtH').value || 0);
+  const allow = Number($('calcAllow').value || 0);
+  const abs = Number($('calcAbs').value || 0);
+  const ded = Number($('calcDed').value || 0);
+  const otPay = Number(((basic / 26 / 8) * 1.5 * otH).toFixed(2));
+  $('calcOtPay').value = otPay;
+  const absDed = Number(((basic / 26) * abs).toFixed(2));
+  const gross = Math.max(0, basic + allow + otPay - absDed);
+  const nssf = Number((Math.min(gross * FX, 1200000) * 0.02 / FX).toFixed(2));
+  const taxableKhr = Math.max(0, (gross - nssf) * FX);
+  let taxKhr = 0;
+  if (taxableKhr > 12500000) taxKhr = (taxableKhr - 12500000)*0.20 + 4000000*0.15 + 6500000*0.10 + 500000*0.05;
+  else if (taxableKhr > 8500000) taxKhr = (taxableKhr - 8500000)*0.15 + 6500000*0.10 + 500000*0.05;
+  else if (taxableKhr > 2000000) taxKhr = (taxableKhr - 2000000)*0.10 + 500000*0.05;
+  else if (taxableKhr > 1500000) taxKhr = (taxableKhr - 1500000)*0.05;
+  const tax = Number((taxKhr / FX).toFixed(2));
+  const net = Number(Math.max(0, gross - nssf - tax - ded).toFixed(2));
+  $('calcNssf').value = nssf;
+  $('calcTax').value = tax;
+  $('calcNet').value = net;
 }
-$('set').onsubmit = e => {
-  e.preventDefault();
-  act2(async () => {
-    const r = await api('/settings', 'PUT', Object.fromEntries(SET.map(k => [k, $('set')[k].value])));
-    note(`Rates saved. ${r.drafts_updated} draft(s) recalculated.`);
-  });
+['calcBasic','calcOtH','calcAllow','calcAbs','calcDed'].forEach(id => $(id).oninput = autoCalc);
+$('calcEmp').onchange = () => {
+  const e = EMPLOYEES.find(x => x.id == $('calcEmp').value);
+  if (e) { $('calcBasic').value = e.basic_salary; autoCalc(); }
 };
-$('att').onsubmit = e => {
-  e.preventDefault();
-  act2(async () => {
-    const data = Object.fromEntries([...new FormData($('att'))].filter(([, v]) => v !== ''));
-    const r = await api('/attendance', 'PUT', data);
-    note(`Attendance saved. ${r.drafts_updated} draft(s) recalculated.`);
-    $('att').reset(); $('att').month.value = new Date().toISOString().slice(0, 7);
-  });
-};
-$('lockBtn').onclick = () => {
-  const m = $('lockMonth').value;
-  if (!m) { $('msg').className = 'error'; $('msg').textContent = 'Choose a month to lock'; return; }
-  if (!confirm(`Approve every draft for ${m} and lock the month? This cannot be undone.`)) return;
-  act2(async () => { const r = await api(`/months/${m}/lock`, 'POST'); note(`${m} locked. ${r.approved} payroll(s) approved.`); }); }; function showSlip(p) { const n = v => Number(v); const earn = [[t('basic'), n(p.basic)], [t('allowance'), n(p.allowance)], [t('ot'), n(p.overtime_pay)]]; const ded = [[t('absence'), n(p.absence_deduction)], [t('nssf'), n(p.nssf)], [t('tax'), n(p.tax)], [t('deduction'), n(p.deduction)]]; const sum = a => a.reduce((s, [, v]) => s + v, 0); $('slipTitle').textContent = `${t('payslip')} ${p.month}`; $('slipWho').textContent = `${p.name} (ID ${p.employee_id}) •${t(p.status)} • ${curr} (1 USD =${fxRate.toLocaleString()} KHR)`;
-  const body = $('slipRows'); body.replaceChildren();
-  const row = (label, val, cls) => { const tr = body.insertRow(); if (cls) tr.className = cls; cell(tr, label); cell(tr, val === null ? '' : money(val), 'num'); };
-  row(t('earnings'), null, 'tot'); earn.forEach(([l, v]) => row(l, v)); row(t('totalEarn'), sum(earn), 'tot');
-  row(t('deductions'), null, 'tot'); ded.forEach(([l, v]) => row(l, v)); row(t('totalDed'), sum(ded), 'tot');
-  row(t('netPay'), sum(earn) - sum(ded), 'tot');
-  $('slipDlg').showModal();
+$('selfEmp').onchange = () => renderAdminAtt();
+  renderSelf();
+
+async function loadAll(jump = false) {
+  try {
+    [EMPLOYEES, LEAVES, PAYROLLS, PERMS, ATT] = await Promise.all([
+      api('/api/employees'),
+      api('/api/leaves'),
+      api('/api/payrolls'),
+      api('/api/permissions'),
+      api('/api/attendance').catch(() => [])
+    ]);
+    renderAll();
+    applyRoleView(jump);
+  } catch (e) { toast(e.message, true); }
 }
-$('slipClose').onclick = () => $('slipDlg').close();
-$('slipPrint').onclick = () => window.print();
-$('att').month.value = new Date().toISOString().slice(0, 7);
-resetPay();
-applyI18n();
-refresh().catch(() => {});
+
+function renderAll() {
+  $('kEmp').textContent = EMPLOYEES.length;
+  $('kLeave').textContent = LEAVES.filter(l => l.status === 'sent_to_account').length;
+  $('kPending').textContent = PAYROLLS.filter(p => p.status === 'pending_admin').length;
+  $('kNet').textContent = fmt(PAYROLLS.reduce((s, p) => s + Number(p.net || 0), 0));
+
+  const opts = EMPLOYEES.map(e => `<option value="${e.id}">${e.name} (${fmt(e.basic_salary)})</option>`).join('');
+  ['leaveEmp','calcEmp','attEmp','selfEmp'].forEach(id => {
+    const old = $(id).value;
+    $(id).innerHTML = opts || '<option value="">-- គ្មានបុគ្គលិក --</option>';
+    if (old) $(id).value = old;
+  });
+  if (!$('calcBasic').value && EMPLOYEES[0]) { $('calcBasic').value = EMPLOYEES[0].basic_salary; autoCalc(); }
+
+  $('reportRows').innerHTML = EMPLOYEES.map(e => `
+    <tr><td>${e.id}</td><td><b>${e.name}</b></td><td>${e.position}</td><td>${fmt(e.basic_salary)}</td>
+    <td>${e.dob ? e.dob.slice(0,10) : '-'}</td><td>${e.pob || '-'}</td><td>${e.phone || '-'}</td>
+    <td>${e.marital_status === 'married' ? 'មានប្រពន្ធហើយ' : 'នៅលីវ'}</td></tr>
+  `).join('') || '<tr><td colspan="8">មិនទាន់មានបុគ្គលិកនៅឡើយ</td></tr>';
+
+  $('hrLeaveRows').innerHTML = LEAVES.map(l => `
+    <tr><td>${l.id}</td><td>${l.employee_name}</td><td>${l.start_date?.slice(0,10)}</td><td>${l.end_date?.slice(0,10)}</td>
+    <td>${l.days}</td><td>${l.reason}</td><td><span class="badge b-${l.status}">${l.status}</span></td></tr>
+  `).join('');
+
+  $('accLeaveRows').innerHTML = LEAVES.map(l => `
+    <tr><td>${l.id}</td><td>${l.employee_name}</td><td>${l.start_date?.slice(0,10)}</td><td>${l.end_date?.slice(0,10)}</td>
+    <td>${l.days}</td><td>${l.reason}</td><td><span class="badge b-${l.status}">${l.status}</span></td>
+    <td>${l.status === 'sent_to_account' ? `<button class="btn sm ok" onclick="checkLeave(${l.id},'checked_by_account')">Check</button> <button class="btn sm err" onclick="checkLeave(${l.id},'rejected')">Reject</button> <button type="button" class="btn-view-report" style="background:#2563eb;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin-left:4px;white-space:nowrap;" onclick="(function(b){var tr=b.closest('tr');var tds=tr.querySelectorAll('td');window.openPayrollReport(tds[0].textContent.trim(), tds[1].textContent.trim());})(this)">មើល (View)</button>` : 'Done'}</td></tr>
+  `).join('');
+
+  $('accPayRows').innerHTML = PAYROLLS.map(p => `
+    <tr><td>${p.month}</td><td>${p.employee_name}</td><td>${fmt(p.basic)}</td><td>${fmt(p.overtime_pay)}</td>
+    <td>${fmt(p.absence_deduction)}</td><td>${fmt(p.nssf)}</td><td>${fmt(p.tax)}</td><td><b>${fmt(p.net)}</b></td>
+    <td><span class="badge b-${p.status}">${p.status}</span></td>
+    <td>${p.status === 'approved' ? `<button class="btn sm ok" onclick="setPayStatus(${p.id},'paid')">បើកលុយ (Paid)</button>` : (p.reject_reason || '-')}</td></tr>
+  `).join('');
+
+  $('adminPayRows').innerHTML = PAYROLLS.map(p => `
+    <tr><td>${p.month}</td><td><b>${p.employee_name}</b></td><td>${fmt(p.basic)}</td><td>${fmt(p.overtime_pay)}</td>
+    <td>${fmt(p.nssf)}</td><td>${fmt(p.tax)}</td><td><b>${fmt(p.net)}</b></td>
+    <td><span class="badge b-${p.status}">${p.status}</span></td><td>${p.reject_reason || '-'}</td>
+    <td style="display:flex;gap:4px">
+      <button class="btn sm ok" onclick="setPayStatus(${p.id},'approved')">Approve</button>
+      <button class="btn sm warn" onclick="editPay(${p.id},${p.allowance},${p.deduction},${p.overtime_pay},${p.absence_deduction},${p.nssf},${p.tax},${p.net})">Edit</button>
+      <button class="btn sm err" onclick="rejectPay(${p.id})">Reject</button> <button type="button" class="btn-view-report" style="background:#2563eb;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin-left:4px;white-space:nowrap;" onclick="(function(b){var tr=b.closest('tr');var tds=tr.querySelectorAll('td');window.openPayrollReport(tds[0].textContent.trim(), tds[1].textContent.trim());})(this)">មើល (View)</button>
+    </td></tr>
+  `).join('');
+
+  const cols = ['can_manage_permissions','can_manage_employees','can_manage_attendance','can_submit_leave','can_process_payroll','can_approve_payroll','can_view_reports','can_view_own_payslip'];
+  $('permRows').innerHTML = PERMS.map(r => `
+    <tr><td><b>${r.role === 'employee' ? 'STAFF' : r.role.toUpperCase()}</b></td>
+    ${cols.map(c => `<td><input type="checkbox" class="chk" ${r[c]?'checked':''} onchange="togglePerm('${r.role}','${c}',this.checked)"></td>`).join('')}
+    </tr>
+  `).join('');
+
+  renderSelf();
+}
+
+
+function renderAdminAtt() {
+  const attList = (typeof ATT !== "undefined" ? ATT : []);
+  let lateAll = 0, lateAcc = 0, lateHr = 0, lateStaff = 0;
+
+  const rows = attList.map(a => {
+    const emp = EMPLOYEES.find(e => String(e.id) === String(a.employee_id)) || {};
+    const pos = (emp.position || 'Staff').toLowerCase();
+    const lc = Number(a.late_count || 0);
+    lateAll += lc;
+    if (pos.includes('acc')) lateAcc += lc;
+    else if (pos.includes('hr')) lateHr += lc;
+    else lateStaff += lc;
+
+    const leaveNote = a.leave_reason || (LEAVES.find(l => String(l.employee_id) === String(a.employee_id))?.reason) || '-';
+    return `<tr>
+      <td>${a.month}</td>
+      <td><b>${a.employee_name || emp.name || '-'}</b></td>
+      <td>${emp.position || 'Staff'}</td>
+      <td>${lc} ដង</td>
+      <td>${a.unpaid_days || 0}</td>
+      <td style="color:#fca5a5">${a.awol_days || 0}</td>
+      <td>${a.overtime_hours || 0}</td>
+      <td>${leaveNote}</td>
+    </tr>`;
+  }).join('');
+
+  if ($('akLateAll')) $('akLateAll').textContent = lateAll + ' ដង';
+  if ($('akLateAcc')) $('akLateAcc').textContent = lateAcc + ' ដង';
+  if ($('akLateHr')) $('akLateHr').textContent = lateHr + ' ដង';
+  if ($('akLateStaff')) $('akLateStaff').textContent = lateStaff + ' ដង';
+  if ($('adminAttRows')) $('adminAttRows').innerHTML = rows || '<tr><td colspan="8">មិនទាន់មានទិន្នន័យវត្តមាននៅឡើយ</td></tr>';
+}
+
+function renderSelf() {
+  const id = $('selfEmp').value;
+  const emp = EMPLOYEES.find(e => String(e.id) === String(id));
+  const box = $('selfProfileBox');
+  if (box) {
+    if (emp) {
+      box.innerHTML = `
+        <div><small style="color:var(--muted)">ឈ្មោះ</small><div style="font-weight:700">${emp.name}</div></div>
+        <div><small style="color:var(--muted)">តួនាទី</small><div>${emp.position || "-"}</div></div>
+        <div><small style="color:var(--muted)">ថ្ងៃខែឆ្នាំកំណើត</small><div>${emp.dob ? emp.dob.slice(0,10) : "-"}</div></div>
+        <div><small style="color:var(--muted)">ស្ថានភាពគ្រួសារ</small><div>${emp.marital_status === "married" ? "មានគ្រួសារ" : "នៅលីវ"}</div></div>
+        <div><small style="color:var(--muted)">លេខទូរសព្ទទំនាក់ទំនង</small><div>${emp.phone || "-"}</div></div>
+        <div><small style="color:var(--muted)">ទីកន្លែងកំណើត</small><div>${emp.pob || "-"}</div></div>
+        <div><small style="color:var(--muted)">ប្រាក់ខែគោល</small><div style="font-weight:700;color:#6ee7b7">${fmt(emp.basic_salary)}</div></div>
+      `;
+    } else {
+      box.innerHTML = "<div>មិនទាន់មានទិន្នន័យបុគ្គលិក</div>";
+    }
+  }
+
+  const myPays = PAYROLLS.filter(p => String(p.employee_id) === String(id));
+  const sum = k => myPays.reduce((s, p) => s + Number(p[k] || 0), 0);
+  if ($('skBasic')) $('skBasic').textContent = fmt(sum("basic"));
+  if ($('skOt')) $('skOt').textContent = fmt(sum("overtime_pay"));
+  if ($('skAllow')) $('skAllow').textContent = fmt(sum("allowance"));
+  if ($('skNet')) $('skNet').textContent = fmt(sum("net"));
+
+  $('selfPayRows').innerHTML = myPays.map(p => `
+    <tr><td>${p.month}</td><td>${fmt(p.basic)}</td><td>${fmt(p.overtime_pay)}</td><td>${fmt(p.allowance)}</td>
+    <td>${fmt(p.nssf)}</td><td>${fmt(p.tax)}</td><td>${fmt(p.deduction)}</td><td><b>${fmt(p.net)}</b></td>
+    <td><span class="badge b-${p.status}">${p.status}</span></td></tr>
+  `).join('') || '<tr><td colspan="9">មិនទាន់មានទិន្នន័យប្រាក់ខែ</td></tr>';
+
+  const myLeaves = LEAVES.filter(l => String(l.employee_id) === String(id));
+  if ($('selfLeaveRows')) {
+    $('selfLeaveRows').innerHTML = myLeaves.map(l => `
+      <tr><td>${l.start_date?.slice(0,10) || "-"}</td><td>${l.end_date?.slice(0,10) || "-"}</td>
+      <td>${l.days}</td><td>${l.reason || "-"}</td><td><span class="badge b-${l.status}">${l.status}</span></td></tr>
+    `).join('') || '<tr><td colspan="5">មិនទាន់មានប្រវត្តិច្បាប់ឈប់ / ឈឺ</td></tr>';
+  }
+
+  const myAtt = (typeof ATT !== "undefined" ? ATT : []).filter(a => String(a.employee_id) === String(id));
+  const lateMonth = myAtt[0] ? Number(myAtt[0].late_count || 0) : 0;
+  const lateYear = myAtt.reduce((s, a) => s + Number(a.late_count || 0), 0);
+  const absYear = myAtt.reduce((s, a) => s + Number(a.unpaid_days || 0), 0);
+  const awolYear = myAtt.reduce((s, a) => s + Number(a.awol_days || 0), 0);
+  if ($('skLateMonth')) $('skLateMonth').textContent = lateMonth + " ដង";
+  if ($('skLateYear')) $('skLateYear').textContent = lateYear + " ដង";
+  if ($('skAbsentYear')) $('skAbsentYear').textContent = absYear + " ថ្ងៃ";
+  if ($('skAwolYear')) $('skAwolYear').textContent = awolYear + " ថ្ងៃ";
+
+  if ($('selfAttRows')) {
+    $('selfAttRows').innerHTML = myAtt.map(a => `
+      <tr><td>${a.month}</td><td>${a.overtime_hours}</td><td>${a.late_count || 0} ដង</td><td>${a.unpaid_days}</td>
+      <td style="color:#fca5a5">${a.awol_days || 0}</td><td>${a.paid_leave_days || 0}</td><td>${a.leave_reason || "-"}</td></tr>
+    `).join('') || '<tr><td colspan="7">មិនទាន់មានកំណត់ត្រាវត្តមាន / អវត្តមាន</td></tr>';
+  }
+}
+
+window.checkLeave = async (id, status) => { await api(`/api/leaves/${id}/status`, { method:'PUT', body: JSON.stringify({ status }) }); toast('Updated leave!'); loadAll(false); };
+window.setPayStatus = async (id, status, reject_reason='') => { await api(`/api/payrolls/${id}/status`, { method:'PUT', body: JSON.stringify({ status, reject_reason }) }); toast('Status: ' + status); loadAll(false); };
+window.rejectPay = async id => {
+  const reason = prompt('មូលហេតុ Reject (ឧ. មិនមានបុគ្គលិកនេះក្នុងក្រុមហ៊ុន ឬ គណនាខុស):');
+  if (reason === null) return;
+  await window.setPayStatus(id, 'rejected', reason);
+};
+window.editPay = async (id, allow, ded, ot, abs, nssf, tax, net) => {
+  const newNet = prompt('កែប្រាក់ខែសុទ្ធ (Net Pay USD):', net);
+  if (newNet === null) return;
+  await api(`/api/payrolls/${id}`, { method:'PUT', body: JSON.stringify({ allowance:allow, deduction:ded, overtime_pay:ot, absence_deduction:abs, nssf, tax, net: Number(newNet) }) });
+  toast('Edited payroll!'); loadAll(false);
+};
+window.togglePerm = async (role, field, val) => {
+  const obj = { ...PERMS.find(x => x.role === role), [field]: val };
+  await api(`/api/permissions/${role}`, { method:'PUT', body: JSON.stringify(obj) });
+  toast(`Saved permission for ${role === 'employee' ? 'staff' : role}`); loadAll(false);
+};
+
+$('empForm').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  await api('/api/employees', { method:'POST', body: JSON.stringify(body) });
+  e.target.reset(); toast('បានបន្ថែមបុគ្គលិក!'); loadAll(false);
+};
+$('leaveForm').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  await api('/api/leaves', { method:'POST', body: JSON.stringify(body) });
+  e.target.reset(); toast('បានផ្ញើច្បាប់ឈប់ទៅ Account!'); loadAll(false);
+};
+$('calcForm').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  const absDed = Number(((Number(body.basic) / 26) * Number(body.unpaid_days || 0)).toFixed(2));
+  try {
+    await api('/api/payrolls', { method: 'POST', body: JSON.stringify({ ...body, absence_deduction: absDed }) });
+  } catch (err) {
+    toast(err.message || 'Submit មិនបាន!', true);
+    return;
+  }
+  toast('បាន Submit ទៅ Admin Approve!'); loadAll(false);
+};
+$('attForm').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  if (body.month) body.month = String(body.month).slice(0, 7);
+  await api('/api/attendance', { method:'POST', body: JSON.stringify(body) });
+  toast('បានរក្សាទុកវត្តមាន!'); loadAll(false);
+};
+
+applyLang();
+loadAll(true);
 </script>
 
 <script>
-(() => {
-  let s = null;
-  try { s = JSON.parse(localStorage.getItem("pf_session") || "null"); } catch {}
-  if (!s || !s.role) {
-    window.location.href = "/auth.html";
-    return;
-  }
-  const badge = document.getElementById("sessionBadge");
-  if (badge) badge.textContent = (s.name ? s.name + " • " : "") + s.role.toUpperCase();
-  const out = document.getElementById("logoutBtn");
-  if (out) out.onclick = () => {
-    localStorage.removeItem("pf_session");
-    window.location.href = "/auth.html";
+(function() {
+  const MAP_KM_TO_EN = {
+    "ខែ": "Month",
+    "ឈ្មោះ": "Name",
+    "តួនាទី": "Position",
+    "ប្រាក់ខែគោល": "Basic Salary",
+    "ថ្ងៃខែឆ្នាំកំណើត": "Date of Birth",
+    "ទីកន្លែងកំណើត": "Place of Birth",
+    "លេខទូរសព្ទ": "Phone",
+    "ស្ថានភាពគ្រួសារ": "Marital Status",
+    "បុគ្គលិក": "Staff",
+    "ពីថ្ងៃ": "From",
+    "ដល់ថ្ងៃ": "To",
+    "ចំនួនថ្ងៃ": "Days",
+    "ថ្ងៃ": "Days",
+    "មូលហេតុ": "Reason",
+    "ស្ថានភាព": "Status",
+    "មូលហេតុ Reject": "Reject Reason",
+    "បុគ្គលិក *": "Staff *",
+    "ខែ *": "Month *",
+    "ម៉ោង OT": "OT Hours",
+    "ថ្ងៃឈប់អត់ប្រាក់": "Unpaid Leave (Days)",
+    "រក្សាទុកវត្តមាន": "Save Attendance",
+    "Approve": "Approve",
+    "Edit": "Edit",
+    "Reject": "Reject"
   };
+
+  const PERM_HEADERS = {
+    km: ["តួនាទី (Role)", "គ្រប់គ្រងសិទ្ធិ", "បុគ្គលិក", "វត្តមាន", "ដាក់ច្បាប់ឈប់", "គណនាប្រាក់ខែ", "យល់ព្រមប្រាក់ខែ", "មើលរបាយការណ៍", "មើល Payslip ផ្ទាល់ខ្លួន"],
+    en: ["ROLE", "MANAGE PERM", "STAFF", "ATTENDANCE", "SUBMIT LEAVE", "PROCESS PAY", "APPROVE PAY", "VIEW REPORT", "OWN PAYSLIP"]
+  };
+
+  const PAY_HEADERS = {
+    km: ["ខែ", "ឈ្មោះ", "ប្រាក់ខែគោល", "ប្រាក់ OT", "ប.ស.ស (NSSF)", "ពន្ធ (Tax)", "ប្រាក់ខែសុទ្ធ", "ស្ថានភាព", "មូលហេតុបដិសេធ", "សកម្មភាព"],
+    en: ["MONTH", "NAME", "BASIC", "OT", "NSSF", "TAX", "NET PAY", "STATUS", "REJECT REASON", "ACTIONS"]
+  };
+
+  const TABS = {
+    km: {
+      overview: "📊 ទិដ្ឋភាព & របាយការណ៍ (Report)",
+      hr: "👤 ធនធានមនុស្ស៖ បុគ្គលិក & ច្បាប់ឈប់ (HR)",
+      account: "🧮 គណនេយ្យ៖ ពិនិត្យ & គណនាប្រាក់ខែ (Account)",
+      admin: "✅ អ្នកគ្រប់គ្រង៖ យល់ព្រម / បដិសេធ & សិទ្ធិ (Admin)",
+      employee: "💵 បុគ្គលិក៖ ប្រាក់ខែបុគ្គលិក (Staff)"
+    },
+    en: {
+      overview: "📊 Overview & Report (របាយការណ៍)",
+      hr: "👤 HR: Staff & Leaves (ធនធានមនុស្ស)",
+      account: "🧮 Account: Check & Payroll (គណនេយ្យ)",
+      admin: "✅ Admin: Approve / Reject & Permissions (អ្នកគ្រប់គ្រង)",
+      employee: "💵 Staff: Payslip (បុគ្គលិក)"
+    }
+  };
+
+  const H2 = {
+    km: [
+      "1. អ្នកគ្រប់គ្រង៖ យល់ព្រម / កែប្រែ / បដិសេធប្រាក់ខែ (Admin)",
+      "2. អ្នកគ្រប់គ្រង៖ កត់ត្រាវត្តមាន (Attendance)",
+      "3. របាយការណ៍វត្តមាន មកយឺត អវត្តមាន & មូលហេតុច្បាប់ឈប់ (សរុបតាមផ្នែក)"
+    ],
+    en: [
+      "1. Admin Approve / Edit / Reject Payroll",
+      "2. Admin Record Attendance",
+      "3. Attendance, Late & Leave Summary Report"
+    ]
+  };
+
+  function translateTables(lang) {
+    // Tabs
+    Object.keys(TABS[lang]).forEach(k => {
+      const el = document.querySelector(".tab[data-tab=\"" + k + "\"]");
+      if (el) el.textContent = TABS[lang][k];
+    });
+
+    // Admin h2
+    const admH2 = document.querySelectorAll("#tab-admin h2");
+    H2[lang].forEach((txt, i) => { if (admH2[i]) admH2[i].textContent = txt; });
+
+    // Admin Payroll Table headers
+    const payTh = document.querySelectorAll("#tab-admin table")[0]?.querySelectorAll("th");
+    if (payTh) PAY_HEADERS[lang].forEach((t, i) => { if (payTh[i]) payTh[i].textContent = t; });
+
+    
+    // Admin Attendance Table headers (table[1])
+    const attTh = document.querySelectorAll("#tab-admin table")[1]?.querySelectorAll("th");
+    const ATT_H = {
+      km: ["ខែ", "ឈ្មោះ", "តួនាទី / ផ្នែក", "មកយឺត (ដង)", "អវត្តមាន (ថ្ងៃ)", "ឈប់ឥតច្បាប់ (ថ្ងៃ)", "ម៉ោង OT", "មូលហេតុច្បាប់ / ឈឺ"],
+      en: ["MONTH", "NAME", "POSITION", "LATE (TIMES)", "ABSENT (DAYS)", "AWOL (DAYS)", "OT HOURS", "LEAVE REASON"]
+    };
+    if (attTh) ATT_H[lang].forEach((t, i) => { if (attTh[i]) attTh[i].textContent = t; });
+
+    // Role Permissions Table headers
+    const permTh = document.querySelectorAll("#tab-admin table")[2]?.querySelectorAll("th");
+    if (permTh) PERM_HEADERS[lang].forEach((t, i) => { if (permTh[i]) permTh[i].textContent = t; });
+
+    
+    // Staff Payslip Table headers
+    const selfTh = document.querySelectorAll("#tab-employee table")[0]?.querySelectorAll("th");
+    const SELF_H = {
+      km: ["ខែ", "ប្រាក់ខែគោល", "ប្រាក់ OT", "ប្រាក់ឧបត្ថម្ភ", "ប.ស.ស (NSSF)", "ពន្ធ (Tax)", "កាត់ផ្សេងៗ", "ប្រាក់ខែសុទ្ធ", "ស្ថានភាព"],
+      en: ["MONTH", "BASIC", "OT", "ALLOWANCE", "NSSF", "TAX", "DEDUCTION", "NET PAY", "STATUS"]
+    };
+    if (selfTh) SELF_H[lang].forEach((t, i) => { if (selfTh[i]) selfTh[i].textContent = t; });
+  
+    // Action buttons
+    document.querySelectorAll("#adminPayRows button").forEach(btn => {
+      const txt = btn.textContent.trim();
+      if (lang === "km") {
+        if (txt === "Approve") btn.textContent = "យល់ព្រម";
+        if (txt === "Edit") btn.textContent = "កែប្រែ";
+        if (txt === "Reject") btn.textContent = "បដិសេធ";
+      } else {
+        if (txt === "យល់ព្រម") btn.textContent = "Approve";
+        if (txt === "កែប្រែ") btn.textContent = "Edit";
+        if (txt === "បដិសេធ") btn.textContent = "Reject";
+      }
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "langToggle") {
+      setTimeout(() => {
+        const nextLang = (typeof LANG !== "undefined") ? LANG : (e.target.textContent === "ខ្មែរ" ? "en" : "km");
+        translateTables(nextLang);
+      }, 20);
+    }
+  });
+
+  window.addEventListener("load", () => setTimeout(() => translateTables("km"), 500));
 })();
 </script>
+
+
+<script>
+(async function forceAdminAttSync() {
+  async function draw() {
+    try {
+      const [emps, atts, leaves] = await Promise.all([
+        fetch('/api/employees').then(r => r.json()),
+        fetch('/api/attendance').then(r => r.json()),
+        fetch('/api/leaves').then(r => r.json())
+      ]);
+
+      let lateAll = 0, lateAcc = 0, lateHr = 0, lateStaff = 0;
+      const rows = atts.map(a => {
+        const emp = emps.find(e => String(e.id) === String(a.employee_id)) || {};
+        const pos = (emp.position || 'Staff').toLowerCase();
+        const lc = Number(a.late_count || 0);
+        lateAll += lc;
+        if (pos.includes('acc')) lateAcc += lc;
+        else if (pos.includes('hr')) lateHr += lc;
+        else lateStaff += lc;
+
+        const leaveNote = a.leave_reason || (leaves.find(l => String(l.employee_id) === String(a.employee_id))?.reason) || '-';
+        return `<tr>
+          <td>${a.month}</td>
+          <td><b>${a.employee_name || emp.name || '-'}</b></td>
+          <td>${emp.position || 'Staff'}</td>
+          <td>${lc} ដង</td>
+          <td>${a.unpaid_days || 0}</td>
+          <td style="color:#fca5a5">${a.awol_days || 0}</td>
+          <td>${a.overtime_hours || 0}</td>
+          <td>${leaveNote}</td>
+        </tr>`;
+      }).join('');
+
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('akLateAll', lateAll + ' ដង');
+      set('akLateAcc', lateAcc + ' ដង');
+      set('akLateHr', lateHr + ' ដង');
+      set('akLateStaff', lateStaff + ' ដង');
+      const tbody = document.getElementById('adminAttRows');
+      if (tbody) tbody.innerHTML = rows || '<tr><td colspan="8">មិនទាន់មានទិន្នន័យវត្តមាននៅឡើយ</td></tr>';
+    } catch (e) { console.error('draw admin att error:', e); }
+  }
+
+  window.addEventListener('load', () => setTimeout(draw, 350));
+  document.addEventListener('submit', (e) => {
+    if (e.target && e.target.id === 'attForm') setTimeout(draw, 700);
+  });
+})();
+</script>
+
+
+<script>
+(function setupAttAutoFill() {
+  function resetAttForm() {
+    const form = document.getElementById('attForm');
+    if (!form) return;
+    form.elements.overtime_hours.value = 0;
+    form.elements.unpaid_days.value = 0;
+    form.elements.late_count.value = 0;
+    form.elements.awol_days.value = 0;
+    form.elements.leave_from.value = '';
+    form.elements.leave_to.value = '';
+    form.elements.leave_reason.value = '';
+  }
+
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'attEmp') {
+      resetAttForm();
+    }
+  });
+})();
+</script>
+
+
+
+
+
+<script>
+(function keepAdminBtnLang() {
+  const MAP_KM = {
+    'Approve': 'យល់ព្រម',
+    'Edit': 'កែប្រែ',
+    'Reject': 'បដិសេធ',
+    'View': 'មើល'
+  };
+  const MAP_EN = {
+    'យល់ព្រម': 'Approve',
+    'កែប្រែ': 'Edit',
+    'បដិសេធ': 'Reject',
+    'មើល': 'View'
+  };
+
+  setInterval(() => {
+    const langBtn = document.querySelector('#langToggle, button[onclick*="toggleLang"]');
+    // បើប៊ូតុងប្តូរភាសានៅលើអេក្រង់បង្ហាញ "EN" មានន័យថាអ្នកកំពុងប្រើភាសាខ្មែរ
+    const isKm = langBtn ? langBtn.textContent.trim() === 'EN' : true;
+    const map = isKm ? MAP_KM : MAP_EN;
+
+    const tbl = document.querySelectorAll('#tab-admin table')[0];
+    if (!tbl) return;
+    tbl.querySelectorAll('tbody button').forEach(btn => {
+      const t = btn.textContent.trim();
+      if (map[t]) btn.textContent = map[t];
+    });
+  }, 250);
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Global Force View Report Modal & Click Handler -->
+
+
+
+
+
+<div id="payflowViewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:9999999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#111827;border:1px solid #334155;border-radius:12px;max-width:540px;width:100%;padding:20px;color:#f8fafc;box-shadow:0 20px 40px rgba(0,0,0,0.65);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:12px;margin-bottom:16px;">
+      <h3 style="margin:0;font-size:17px;color:#60a5fa;">📄 របាយការណ៍លម្អិតប្រាក់ខែ (View Report)</h3>
+      <button type="button" onclick="document.getElementById('payflowViewModal').style.display='none'" style="background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer;">✕</button>
+    </div>
+    <div id="payflowViewBody" style="font-size:14px;line-height:1.8;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:12px;border-top:1px solid #334155;">
+      <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;">🖨 បោះពុម្ព (Print)</button>
+      <button type="button" onclick="document.getElementById('payflowViewModal').style.display='none'" style="background:#475569;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;">បិទ</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="/view-report.js"></script>
+
+
+<script src="/staff-portal.js?v=1798685932831"></script>
+<script id="pfStrictRbac">
+(function pfStrictRbac() {
+  var LAST_TAB_KEY = 'pf_admin_last_tab';
+  function getSession() {
+    try { return JSON.parse(localStorage.getItem('pf_session') || 'null'); }
+    catch (e) { return null; }
+  }
+  function roleKeyFromTab(el) {
+    var s = ((el.textContent || '') + ' ' + (el.getAttribute('data-tab') || '') + ' ' + (el.id || '')).toLowerCase();
+    if (s.includes('report') || s.includes('របាយការណ៍')) return 'report';
+    if (s.includes('hr:') || s.includes('(hr)') || s.includes('tab-hr')) return 'hr';
+    if (s.includes('account:') || s.includes('(account)') || s.includes('tab-account')) return 'account';
+    if (s.includes('admin:') || s.includes('(admin)') || s.includes('tab-admin')) return 'admin';
+    if (s.includes('staff:') || s.includes('(staff)') || s.includes('tab-staff')) return 'staff';
+    return '';
+  }
+  function isTabBtn(el) {
+    var t = (el.textContent || '').trim().toLowerCase();
+    return t.includes('hr:') || t.includes('account:') || t.includes('admin:') || t.includes('staff:') ||
+           t.includes('(hr)') || t.includes('(account)') || t.includes('(admin)') || t.includes('(staff)') ||
+           t.includes('(report)');
+  }
+  var didRestore = false;
+  function enforce() {
+    var session = getSession();
+    if (!session) return;
+    var userRole = String(session.role || 'staff').toLowerCase();
+    if (userRole === 'accounting') userRole = 'account';
+
+    var btns = Array.from(document.querySelectorAll('button, a')).filter(isTabBtn);
+    if (!btns.length) return;
+
+    var targetBtn = null;
+    var savedAdminTab = localStorage.getItem(LAST_TAB_KEY) || '';
+    btns.forEach(function (btn) {
+      var k = roleKeyFromTab(btn);
+      if (!k) return;
+      if (userRole === 'admin') {
+        btn.style.display = '';
+        if (savedAdminTab && k === savedAdminTab) targetBtn = btn;
+      } else {
+        if (k === userRole) {
+          btn.style.display = '';
+          targetBtn = btn;
+        } else {
+          btn.style.display = 'none';
+        }
+      }
+    });
+    if (!didRestore && targetBtn) {
+      didRestore = true;
+      targetBtn.click();
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var session = getSession();
+    if (!session) return;
+    var userRole = String(session.role || 'staff').toLowerCase();
+    if (userRole === 'accounting') userRole = 'account';
+    var btn = e.target.closest('button, a');
+    if (!btn || !isTabBtn(btn)) return;
+    var k = roleKeyFromTab(btn);
+    if (!k) return;
+    if (userRole === 'admin') localStorage.setItem(LAST_TAB_KEY, k);
+    else if (k !== userRole) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('DOMContentLoaded', function () {
+    setTimeout(enforce, 50);
+    setTimeout(enforce, 300);
+  });
+  setInterval(enforce, 600);
+})();
+</script>
+<script src="/lock-role.js?v=1798686266584"></script>
+<script src="/top-bar-fix.js"></script>
+<script src="/bank-workflow.js"></script>
+  <script src="/i18n-global.js"></script>
+  <script src="/pending-users-ui.js"></script>
 </body>
 </html>
