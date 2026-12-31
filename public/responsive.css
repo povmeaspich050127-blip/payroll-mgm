@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+img, svg, canvas { max-width: 100%; height: auto; }
+.table-responsive, .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; }
+@media (max-width: 1024px) {
+  .dashboard-grid, .stats-grid, .form-row, .grid-2 { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+}
+@media (max-width: 768px) {
+  body { font-size: 14px; overflow-x: hidden; }
+  .app-layout, .layout, .wrapper { flex-direction: column !important; }
+  .sidebar, aside { width: 100% !important; min-width: 100% !important; height: auto !important; position: relative !important; }
+  .nav-menu, .nav-links { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 8px; }
+  .nav-menu a, .nav-links a, .nav-item { white-space: nowrap; flex-shrink: 0; }
+  .main-content, main, .container { width: 100% !important; margin-left: 0 !important; padding: 12px !important; }
+  .dashboard-grid, .stats-grid, .form-row, .grid-2, .grid-3 { display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important; }
+  .header, .topbar, .page-header { flex-direction: column !important; align-items: flex-start !important; gap: 10px; }
+  input, select, textarea, button { font-size: 16px !important; }
+  .modal-content, .modal-box, .dialog { width: 95% !important; max-width: 95% !important; margin: 16px auto !important; padding: 16px !important; }
+  th, td { padding: 8px 10px !important; font-size: 13px !important; white-space: nowrap; }
+}
